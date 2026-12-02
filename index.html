@@ -1,0 +1,3317 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOF-ST8C Assembly Emulator</title>
+<style>
+/* ==========================================================================
+   THEMES
+   ========================================================================== */
+:root, [data-theme="dark"] {
+  --bg-app: #1e1e1e;
+  --bg-panel: #252526;
+  --bg-panel-header: #2d2d30;
+  --bg-editor: #1e1e1e;
+  --bg-gutter: #222224;
+  --bg-input: #3c3c3c;
+  --bg-hover: #2a2d2e;
+  --bg-active-line: rgba(56, 139, 253, 0.14);
+  --bg-pc-line: rgba(250, 204, 21, 0.18);
+  --bg-error-line: rgba(244, 71, 71, 0.14);
+  --bg-cell: #2a2a2d;
+  --bg-cell-changed: rgba(56, 189, 248, 0.28);
+  --bg-cell-read: rgba(74, 222, 128, 0.22);
+  --border: #3c3c3c;
+  --border-subtle: #2f2f32;
+  --text-main: #d4d4d4;
+  --text-muted: #858585;
+  --text-strong: #ffffff;
+  --accent: #007acc;
+  --accent-hover: #1f8ad2;
+  --accent-fg: #ffffff;
+  --pc-color: #facc15;
+  --success: #4ec9b0;
+  --warning: #dcdcaa;
+  --danger: #f44747;
+  --danger-bg: rgba(244, 71, 71, 0.18);
+  --flag-on-bg: #0e639c;
+  --flag-on-fg: #ffffff;
+  --flag-off-bg: #2d2d30;
+  --flag-off-fg: #6b6b6b;
+  --syn-mnemonic: #569cd6;
+  --syn-reg: #9cdcfe;
+  --syn-cond: #c586c0;
+  --syn-num: #b5cea8;
+  --syn-label: #dcdcaa;
+  --syn-macro: #4ec9b0;
+  --syn-directive: #c586c0;
+  --syn-comment: #6a9955;
+  --syn-punct: #808080;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --scrollbar-thumb: #464647;
+}
+
+[data-theme="light"] {
+  --bg-app: #f3f4f6;
+  --bg-panel: #ffffff;
+  --bg-panel-header: #ebedf0;
+  --bg-editor: #ffffff;
+  --bg-gutter: #f6f7f9;
+  --bg-input: #ffffff;
+  --bg-hover: #e8ecf1;
+  --bg-active-line: rgba(37, 99, 235, 0.08);
+  --bg-pc-line: rgba(234, 179, 8, 0.22);
+  --bg-error-line: rgba(220, 38, 38, 0.10);
+  --bg-cell: #f3f4f6;
+  --bg-cell-changed: rgba(37, 99, 235, 0.22);
+  --bg-cell-read: rgba(22, 163, 74, 0.18);
+  --border: #d1d5db;
+  --border-subtle: #e5e7eb;
+  --text-main: #1f2937;
+  --text-muted: #6b7280;
+  --text-strong: #111827;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-fg: #ffffff;
+  --pc-color: #ca8a04;
+  --success: #059669;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.12);
+  --flag-on-bg: #2563eb;
+  --flag-on-fg: #ffffff;
+  --flag-off-bg: #e5e7eb;
+  --flag-off-fg: #9ca3af;
+  --syn-mnemonic: #0000ff;
+  --syn-reg: #001080;
+  --syn-cond: #af00db;
+  --syn-num: #098658;
+  --syn-label: #795e26;
+  --syn-macro: #267f99;
+  --syn-directive: #af00db;
+  --syn-comment: #008000;
+  --syn-punct: #6b7280;
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  --scrollbar-thumb: #c1c6ce;
+}
+
+[data-theme="monokai"] {
+  --bg-app: #21221d;
+  --bg-panel: #272822;
+  --bg-panel-header: #2e2f28;
+  --bg-editor: #272822;
+  --bg-gutter: #242520;
+  --bg-input: #3e3d32;
+  --bg-hover: #383830;
+  --bg-active-line: rgba(255, 255, 255, 0.06);
+  --bg-pc-line: rgba(230, 219, 116, 0.20);
+  --bg-error-line: rgba(249, 38, 114, 0.16);
+  --bg-cell: #31322a;
+  --bg-cell-changed: rgba(102, 217, 239, 0.28);
+  --bg-cell-read: rgba(166, 226, 46, 0.24);
+  --border: #49483e;
+  --border-subtle: #383830;
+  --text-main: #f8f8f2;
+  --text-muted: #90908a;
+  --text-strong: #ffffff;
+  --accent: #a6e22e;
+  --accent-hover: #b6f03d;
+  --accent-fg: #1e1f1c;
+  --pc-color: #e6db74;
+  --success: #a6e22e;
+  --warning: #fd971f;
+  --danger: #f92672;
+  --danger-bg: rgba(249, 38, 114, 0.18);
+  --flag-on-bg: #f92672;
+  --flag-on-fg: #ffffff;
+  --flag-off-bg: #36372f;
+  --flag-off-fg: #75715e;
+  --syn-mnemonic: #f92672;
+  --syn-reg: #66d9ef;
+  --syn-cond: #fd971f;
+  --syn-num: #ae81ff;
+  --syn-label: #a6e22e;
+  --syn-macro: #e6db74;
+  --syn-directive: #f92672;
+  --syn-comment: #75715e;
+  --syn-punct: #90908a;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --scrollbar-thumb: #555449;
+}
+
+[data-theme="solarized"] {
+  --bg-app: #00212b;
+  --bg-panel: #002b36;
+  --bg-panel-header: #073642;
+  --bg-editor: #002b36;
+  --bg-gutter: #032f3a;
+  --bg-input: #073642;
+  --bg-hover: #0a404f;
+  --bg-active-line: rgba(147, 161, 161, 0.1);
+  --bg-pc-line: rgba(181, 137, 0, 0.24);
+  --bg-error-line: rgba(220, 50, 47, 0.18);
+  --bg-cell: #073642;
+  --bg-cell-changed: rgba(38, 139, 210, 0.34);
+  --bg-cell-read: rgba(42, 161, 152, 0.30);
+  --border: #124857;
+  --border-subtle: #093d4a;
+  --text-main: #93a1a1;
+  --text-muted: #586e75;
+  --text-strong: #eee8d5;
+  --accent: #268bd2;
+  --accent-hover: #369ce3;
+  --accent-fg: #fdf6e3;
+  --pc-color: #b58900;
+  --success: #859900;
+  --warning: #cb4b16;
+  --danger: #dc322f;
+  --danger-bg: rgba(220, 50, 47, 0.20);
+  --flag-on-bg: #2aa198;
+  --flag-on-fg: #002b36;
+  --flag-off-bg: #073642;
+  --flag-off-fg: #586e75;
+  --syn-mnemonic: #268bd2;
+  --syn-reg: #2aa198;
+  --syn-cond: #d33682;
+  --syn-num: #cb4b16;
+  --syn-label: #b58900;
+  --syn-macro: #859900;
+  --syn-directive: #6c71c4;
+  --syn-comment: #586e75;
+  --syn-punct: #657b83;
+  --shadow: 0 8px 28px rgba(0, 15, 20, 0.55);
+  --scrollbar-thumb: #1d5868;
+}
+
+[data-theme="terminal"] {
+  --bg-app: #050a05;
+  --bg-panel: #081208;
+  --bg-panel-header: #0d1d0d;
+  --bg-editor: #060e06;
+  --bg-gutter: #0a160a;
+  --bg-input: #0e200e;
+  --bg-hover: #132a13;
+  --bg-active-line: rgba(51, 255, 51, 0.08);
+  --bg-pc-line: rgba(255, 204, 0, 0.20);
+  --bg-error-line: rgba(255, 68, 68, 0.18);
+  --bg-cell: #0c1b0c;
+  --bg-cell-changed: rgba(51, 255, 51, 0.30);
+  --bg-cell-read: rgba(153, 255, 102, 0.22);
+  --border: #1b4d1b;
+  --border-subtle: #123312;
+  --text-main: #44ee55;
+  --text-muted: #248a2e;
+  --text-strong: #99ff99;
+  --accent: #22cc44;
+  --accent-hover: #33ee55;
+  --accent-fg: #041004;
+  --pc-color: #ffcc00;
+  --success: #55ff55;
+  --warning: #ffcc00;
+  --danger: #ff4d4d;
+  --danger-bg: rgba(255, 77, 77, 0.20);
+  --flag-on-bg: #22cc44;
+  --flag-on-fg: #041004;
+  --flag-off-bg: #0c1f0c;
+  --flag-off-fg: #1d5722;
+  --syn-mnemonic: #88ff88;
+  --syn-reg: #44ffcc;
+  --syn-cond: #ffcc44;
+  --syn-num: #ccff44;
+  --syn-label: #ffff66;
+  --syn-macro: #66ffaa;
+  --syn-directive: #ffaa44;
+  --syn-comment: #227729;
+  --syn-punct: #2a8a32;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
+  --scrollbar-thumb: #1c571c;
+}
+
+[data-theme="high-contrast"] {
+  --bg-app: #000000;
+  --bg-panel: #000000;
+  --bg-panel-header: #111111;
+  --bg-editor: #000000;
+  --bg-gutter: #0a0a0a;
+  --bg-input: #000000;
+  --bg-hover: #1f1f1f;
+  --bg-active-line: rgba(255, 255, 0, 0.14);
+  --bg-pc-line: rgba(255, 230, 0, 0.28);
+  --bg-error-line: rgba(255, 0, 64, 0.25);
+  --bg-cell: #0d0d0d;
+  --bg-cell-changed: rgba(0, 255, 255, 0.35);
+  --bg-cell-read: rgba(0, 255, 0, 0.28);
+  --border: #ffffff;
+  --border-subtle: #666666;
+  --text-main: #ffffff;
+  --text-muted: #c0c0c0;
+  --text-strong: #ffffff;
+  --accent: #00e5ff;
+  --accent-hover: #5ff2ff;
+  --accent-fg: #000000;
+  --pc-color: #ffee00;
+  --success: #00ff66;
+  --warning: #ffee00;
+  --danger: #ff3366;
+  --danger-bg: rgba(255, 51, 102, 0.25);
+  --flag-on-bg: #ffee00;
+  --flag-on-fg: #000000;
+  --flag-off-bg: #1a1a1a;
+  --flag-off-fg: #888888;
+  --syn-mnemonic: #00e5ff;
+  --syn-reg: #66ff99;
+  --syn-cond: #ff77ff;
+  --syn-num: #ffee55;
+  --syn-label: #ffaa00;
+  --syn-macro: #00ffcc;
+  --syn-directive: #ff77ff;
+  --syn-comment: #99cc99;
+  --syn-punct: #dddddd;
+  --shadow: 0 0 0 2px #ffffff;
+  --scrollbar-thumb: #aaaaaa;
+}
+
+/* ==========================================================================
+   BASE & LAYOUT
+   ========================================================================== */
+* { box-sizing: border-box; }
+.theme-switching, .theme-switching * { transition: none !important; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Header & Toolbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--bg-panel-header);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--text-strong);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.brand-badge {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.divider-v {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+button, select, input[type="number"], input[type="text"] {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-main);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 9px;
+  outline: none;
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  user-select: none;
+}
+button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+button.danger-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+select:focus, input:focus {
+  border-color: var(--accent);
+}
+
+/* Control bar */
+.controlbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.speed-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.speed-control label {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.speed-slider {
+  width: 140px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.speed-input {
+  width: 78px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  text-align: right;
+  padding: 3px 6px;
+}
+.max-speed-label {
+  color: var(--text-main) !important;
+  cursor: pointer;
+  user-select: none;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-cell);
+}
+.max-speed-label input { cursor: pointer; accent-color: var(--accent); margin: 0; }
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-cell);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.status-pill.running .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+.status-pill.paused .status-dot { background: var(--warning); }
+.status-pill.halted .status-dot { background: var(--accent); }
+.status-pill.error .status-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+/* Main Split Workspace */
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.left-pane {
+  flex: 1 1 48%;
+  min-width: 340px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-editor);
+  min-height: 0;
+}
+
+.right-pane {
+  flex: 1 1 52%;
+  min-width: 420px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  overflow-y: auto;
+  padding: 8px;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Pane Headers */
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: var(--bg-panel-header);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+  flex-shrink: 0;
+}
+.pane-sub {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   VSCODE-LIKE EDITOR
+   ========================================================================== */
+.editor-container {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  font-family: "Cascadia Code", "Fira Code", "Consolas", "Courier New", monospace;
+  font-size: 13.5px;
+  line-height: 21px;
+}
+
+.editor-gutter {
+  width: 96px;
+  flex-shrink: 0;
+  background: var(--bg-gutter);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+  user-select: none;
+  padding: 8px 0;
+}
+
+.gutter-row {
+  height: 21px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  position: relative;
+  gap: 4px;
+}
+.gutter-row.has-pc {
+  cursor: pointer;
+}
+.gutter-row.has-pc:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+.gutter-row.is-pc {
+  background: var(--bg-pc-line);
+  color: var(--pc-color);
+  font-weight: 700;
+}
+.gutter-row.has-error {
+  background: var(--bg-error-line);
+}
+.gutter-pc-arrow {
+  width: 12px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--pc-color);
+  flex-shrink: 0;
+}
+.gutter-err-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.gutter-addr {
+  width: 36px;
+  font-size: 10.5px;
+  opacity: 0.8;
+  text-align: right;
+  flex-shrink: 0;
+}
+.gutter-ln {
+  flex: 1;
+  text-align: right;
+}
+
+.editor-code-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.editor-backdrop {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font: inherit;
+  line-height: 21px;
+  tab-size: 4;
+}
+
+.code-line {
+  height: 21px;
+  display: block;
+  min-width: 100%;
+}
+.code-line.is-pc {
+  background: var(--bg-pc-line);
+  box-shadow: inset 2px 0 0 var(--pc-color);
+}
+.code-line.has-error {
+  background: var(--bg-error-line);
+}
+.syn-err-span {
+  text-decoration: underline wavy var(--danger);
+  text-underline-offset: 2px;
+}
+
+.editor-textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-strong);
+  font: inherit;
+  line-height: 21px;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+  -webkit-text-fill-color: transparent;
+}
+.editor-textarea::selection {
+  background: rgba(56, 139, 253, 0.35);
+}
+
+/* Syntax colors */
+.tok-mnemonic { color: var(--syn-mnemonic); font-weight: 600; }
+.tok-reg { color: var(--syn-reg); }
+.tok-cond { color: var(--syn-cond); font-weight: 600; }
+.tok-num { color: var(--syn-num); }
+.tok-label { color: var(--syn-label); font-weight: 600; }
+.tok-macro { color: var(--syn-macro); }
+.tok-directive { color: var(--syn-directive); font-weight: 600; }
+.tok-comment { color: var(--syn-comment); font-style: italic; }
+.tok-punct { color: var(--syn-punct); }
+.tok-text { color: var(--text-main); }
+
+/* Autocomplete Dropdown */
+.autocomplete-popup {
+  position: fixed;
+  z-index: 900;
+  min-width: 280px;
+  max-width: 420px;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+  display: none;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+.autocomplete-popup.open { display: block; }
+.ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 9px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item.selected, .ac-item:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.ac-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ac-kind {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.25);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.ac-label { font-weight: 700; }
+.ac-detail {
+  font-size: 11px;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Hover Error Tooltip */
+.error-tooltip {
+  position: fixed;
+  z-index: 950;
+  max-width: 380px;
+  padding: 7px 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--danger);
+  border-left: 4px solid var(--danger);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  color: var(--text-strong);
+  font-size: 12px;
+  pointer-events: none;
+  display: none;
+}
+.error-tooltip.open { display: block; }
+.error-tooltip-title {
+  color: var(--danger);
+  font-weight: 700;
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+/* Editor Footer / Problems Strip */
+.editor-footer {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+.problems-list {
+  max-height: 92px;
+  overflow-y: auto;
+  display: none;
+  border-bottom: 1px solid var(--border);
+}
+.problems-list.has-items { display: block; }
+.problem-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.problem-row:hover { background: var(--bg-hover); }
+.problem-ln {
+  color: var(--danger);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.editor-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+/* ==========================================================================
+   MONITOR CARDS
+   ========================================================================== */
+.card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: var(--bg-panel-header);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.card-body {
+  padding: 8px 10px;
+}
+
+.mono { font-family: "Cascadia Code", "Fira Code", Consolas, monospace; }
+
+/* CPU State & Flags */
+.cpu-state-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.special-regs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.special-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  background: var(--bg-cell);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+}
+.special-box .lbl {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.special-box .val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.special-box.pc-box .val { color: var(--pc-color); }
+
+.flags-grid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.flag-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--flag-off-bg);
+  color: var(--flag-off-fg);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.12s;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.flag-badge.on {
+  background: var(--flag-on-bg);
+  color: var(--flag-on-fg);
+  border-color: var(--accent);
+}
+.flag-name { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+.flag-val { font-size: 13px; font-weight: 800; }
+
+/* Registers Grid */
+.reg-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 1180px) {
+  .reg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.reg-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 3px;
+  background: var(--bg-cell);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  transition: background 0.15s, border-color 0.15s;
+}
+.reg-cell.zero-reg { opacity: 0.78; }
+.reg-cell.changed {
+  background: var(--bg-cell-changed);
+  border-color: var(--accent);
+}
+.reg-name { font-size: 10px; color: var(--text-muted); font-weight: 700; }
+.reg-val { font-size: 13px; font-weight: 700; color: var(--text-strong); }
+
+/* I/O Ports */
+.io-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .io-split { grid-template-columns: 1fr; }
+}
+.io-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+}
+.port-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.port-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 2px;
+  background: var(--bg-cell);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.port-cell.changed {
+  background: var(--bg-cell-changed);
+  border-color: var(--accent);
+}
+.port-id { font-size: 9.5px; color: var(--text-muted); }
+.port-val { font-size: 12px; font-weight: 700; color: var(--text-strong); }
+input[type="text"].port-input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  padding: 2px 1px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: "Cascadia Code", Consolas, monospace;
+  background: var(--bg-editor);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+input[type="text"].port-input:focus { border-color: var(--accent); background: var(--bg-input); }
+input[type="text"].port-input.invalid { border-color: var(--danger); background: var(--danger-bg); }
+
+/* Data Memory & Call Stack Split */
+.mem-stack-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(170px, 1fr);
+  gap: 8px;
+}
+@media (max-width: 1160px) {
+  .mem-stack-grid { grid-template-columns: 1fr; }
+}
+
+.mem-table-wrap {
+  overflow-x: auto;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.mem-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  text-align: center;
+}
+.mem-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-panel-header);
+  color: var(--text-muted);
+  font-weight: 700;
+  padding: 3px 2px;
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+.mem-table td {
+  padding: 2px 2px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  transition: background 0.15s;
+}
+.mem-table td.row-hdr {
+  background: var(--bg-panel-header);
+  color: var(--text-muted);
+  font-weight: 700;
+  border-right: 1px solid var(--border);
+  padding: 2px 5px;
+}
+.mem-table td.nonzero {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+.mem-table td.dim { opacity: 0.45; }
+.mem-table td.mem-written {
+  background: var(--bg-cell-changed);
+  color: var(--text-strong);
+  font-weight: 700;
+  opacity: 1;
+}
+.mem-table td.mem-read {
+  background: var(--bg-cell-read);
+  color: var(--text-strong);
+  opacity: 1;
+}
+
+/* Call Stack */
+.stack-list {
+  max-height: 360px;
+  overflow-y: auto;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+.stack-empty {
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--text-muted);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.stack-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.stack-row.top-frame {
+  background: var(--bg-cell-changed);
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.stack-idx { color: var(--text-muted); font-size: 11px; }
+.stack-val { color: var(--text-strong); }
+.stack-tag {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* ==========================================================================
+   MODALS / POPUPS
+   ========================================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 680px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal.error-modal {
+  max-width: 540px;
+  border-color: var(--danger);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg-panel-header);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.modal.error-modal .modal-header {
+  color: var(--danger);
+}
+.modal-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.modal-footer {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.err-popup-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.err-popup-item {
+  padding: 7px 10px;
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.err-popup-item:hover { filter: brightness(1.08); }
+
+.isa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.isa-table th, .isa-table td {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  text-align: left;
+}
+.isa-table th { background: var(--bg-panel-header); color: var(--text-strong); }
+.isa-table code {
+  font-family: "Cascadia Code", Consolas, monospace;
+  color: var(--syn-mnemonic);
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">MOF-ST8C</span>
+      <span>Assembly Emulator</span>
+    </div>
+
+    <div class="toolbar-group">
+      <input type="file" id="fileInput" accept=".asm,.s,.txt,.mof" style="display:none">
+      <button id="btnLoad" title="ローカルファイルから読み込み">📂 開く</button>
+      <button id="btnSave" title="コードをローカルに保存">💾 保存</button>
+      <select id="sampleSelect" title="サンプルプログラムを読み込み">
+        <option value="">サンプルを選択...</option>
+        <option value="counter">1. I/O加算 &amp; 出力ポートデモ</option>
+        <option value="fibonacci">2. フィボナッチ数列 (メモリ格納)</option>
+        <option value="subroutine">3. サブルーチン (CAL/RET) &amp; シフト演算</option>
+      </select>
+      <div class="divider-v"></div>
+      <button id="btnIsaRef" title="MOF-ST8C 命令セットリファレンス">📖 ISAリファレンス</button>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);">
+        テーマ:
+        <select id="themeSelect" aria-label="テーマ選択">
+          <option value="dark">Dark (VSCode)</option>
+          <option value="light">Light</option>
+          <option value="monokai">Monokai</option>
+          <option value="solarized">Solarized Dark</option>
+          <option value="terminal">Retro Terminal</option>
+          <option value="high-contrast">High Contrast</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <!-- EXECUTION CONTROL BAR -->
+  <section class="controlbar">
+    <div class="toolbar-group">
+      <button id="btnRun" class="primary" title="実行 / 再開 (F5)">▶ 実行</button>
+      <button id="btnPause" disabled title="一時停止 (F6)">⏸ 一時停止</button>
+      <button id="btnStep" title="1命令ステップ実行 (F10)">⏭ ステップ</button>
+      <button id="btnStop" title="実行を停止しPCを0x0000に戻す">⏹ 停止 (PC=0)</button>
+      <button id="btnReset" class="danger-btn" title="入力ポート以外のレジスタ・メモリ・スタック等を初期化">↺ プロセッサリセット</button>
+    </div>
+
+    <div class="speed-control">
+      <label for="speedSlider">クロック速度:</label>
+      <input type="range" id="speedSlider" class="speed-slider" min="0" max="1000" step="1" value="300">
+      <input type="number" id="speedInput" class="speed-input" min="0.5" max="10000" step="0.5" value="10">
+      <span style="font-size:12px;color:var(--text-muted);">Hz</span>
+      <label class="max-speed-label" title="最高速度で実行（ブラウザ処理限界）">
+        <input type="checkbox" id="chkMaxSpeed"> 最速実行
+      </label>
+      <div class="divider-v"></div>
+      <span id="statusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusText">READY</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: CODE EDITOR -->
+    <section class="left-pane">
+      <div class="pane-header">
+        <span>アセンブリエディタ</span>
+        <span class="pane-sub">行番号エリアをクリックでPC設定 / Tabで補完確定</span>
+      </div>
+      <div class="editor-container" id="editorContainer">
+        <div class="editor-gutter" id="editorGutter" aria-label="行番号とPCアドレス"></div>
+        <div class="editor-code-wrap">
+          <pre class="editor-backdrop" id="editorBackdrop" aria-hidden="true"></pre>
+          <textarea
+            id="editorTextarea"
+            class="editor-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="アセンブリコード入力"
+          ></textarea>
+        </div>
+      </div>
+      <div class="editor-footer">
+        <div class="problems-list" id="problemsList"></div>
+        <div class="editor-statusbar">
+          <span id="cursorStatus">Ln 1, Col 1</span>
+          <span id="asmStatus">命令数: 0 | エラー: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: HARDWARE MONITORS -->
+    <section class="right-pane">
+      <!-- CPU SPECIAL REGISTERS & FLAGS -->
+      <div class="card">
+        <div class="card-header">
+          <span>プロセッサ状態 / フラグ</span>
+          <span class="pane-sub mono" id="perfInfo">Cycles: 0</span>
+        </div>
+        <div class="card-body">
+          <div class="cpu-state-row">
+            <div class="special-regs">
+              <div class="special-box pc-box" title="プログラムカウンタ (16-bit Hex)">
+                <span class="lbl">PC</span>
+                <span class="val" id="monPC">0x0000</span>
+              </div>
+              <div class="special-box" title="スタックポインタ (Call Stack Depth, Hex)">
+                <span class="lbl">SP</span>
+                <span class="val" id="monSP">0x00</span>
+              </div>
+              <div class="special-box" title="次に実行される命令">
+                <span class="lbl">NEXT</span>
+                <span class="val" id="monNextInstr" style="font-size:12px;font-weight:600;">---</span>
+              </div>
+            </div>
+
+            <div class="flags-grid">
+              <div class="flag-badge" id="flagZ" title="ゼロフラグ (ZE / NZ): 演算結果が 0x00 のとき 1">
+                <span class="flag-name">ZERO</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagC" title="キャリー/ボローフラグ (CA / NC): 加算桁上げ・減算桁借りで 1">
+                <span class="flag-name">CARRY</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagS" title="サインフラグ (NE / PO): 演算結果のMSB(bit7)が 1 のとき 1">
+                <span class="flag-name">SIGN</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagE" title="偶数フラグ (EV): 演算結果が偶数(bit0=0)のとき 1">
+                <span class="flag-name">EVEN</span>
+                <span class="flag-val">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERAL REGISTERS -->
+      <div class="card">
+        <div class="card-header">
+          <span>レジスタ (R0〜R15)</span>
+          <span class="pane-sub">16進固定 / R0はゼロレジスタ (常時 00)</span>
+        </div>
+        <div class="card-body">
+          <div class="reg-grid" id="regGrid"></div>
+        </div>
+      </div>
+
+      <!-- I/O PORTS -->
+      <div class="card">
+        <div class="card-header">
+          <span>入出力ポート (0x0〜0xF)</span>
+          <span class="pane-sub">入力ポートは実行中でも16進 (00〜FF) で書き換え可能</span>
+        </div>
+        <div class="card-body">
+          <div class="io-split">
+            <div>
+              <div class="io-subtitle">
+                <span>入力ポート (IN 0x0〜0xF) — 編集可</span>
+                <button id="btnClearInPorts" style="padding:1px 6px;font-size:10.5px;">全0クリア</button>
+              </div>
+              <div class="port-grid" id="inPortGrid"></div>
+            </div>
+            <div>
+              <div class="io-subtitle">
+                <span>出力ポート (OUT 0x0〜0xF) — モニター</span>
+              </div>
+              <div class="port-grid" id="outPortGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA MEMORY & CALL STACK -->
+      <div class="mem-stack-grid">
+        <div class="card">
+          <div class="card-header">
+            <span>データメモリ (0x00〜0xFF / 256B)</span>
+            <span class="pane-sub" id="memAccessInfo">16進固定</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="mem-table-wrap">
+              <table class="mem-table" id="memTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span>コールスタック (256段)</span>
+            <span class="pane-sub mono" id="stackCountInfo">0x00 / 0x100</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="stack-list" id="stackList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- AUTOCOMPLETE POPUP -->
+<div class="autocomplete-popup" id="acPopup" role="listbox"></div>
+
+<!-- HOVER ERROR TOOLTIP -->
+<div class="error-tooltip" id="errorTooltip">
+  <div class="error-tooltip-title" id="errorTooltipTitle">記法エラー</div>
+  <div id="errorTooltipMsg"></div>
+</div>
+
+<!-- ERROR MODAL POPUP (Run-time / Syntax check) -->
+<div class="modal-overlay" id="errorModalOverlay">
+  <div class="modal error-modal" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle">
+    <div class="modal-header">
+      <span id="errorModalTitle">エラー</span>
+      <button id="btnCloseErrorModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body" id="errorModalBody"></div>
+    <div class="modal-footer">
+      <button id="btnOkErrorModal" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISA REFERENCE MODAL -->
+<div class="modal-overlay" id="isaModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="isaModalTitle">
+    <div class="modal-header">
+      <span id="isaModalTitle">MOF-ST8C ISA クイックリファレンス</span>
+      <button id="btnCloseIsaModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="isa-table">
+        <thead>
+          <tr><th>命令</th><th>構文</th><th>動作</th><th>フラグ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>NOP</code></td><td><code>NOP</code></td><td>何もしない</td><td>-</td></tr>
+          <tr><td><code>JMP / CAL</code> (相対)</td><td><code>JMP/CAL OFFSET [COND]</code></td><td>条件成立で <code>PC += OFFSET</code> (<code>CAL</code>は現在PCをプッシュ)。ラベル可(-128..127)</td><td>-</td></tr>
+          <tr><td><code>JMP / CAL</code> (絶対)</td><td><code>JMP/CAL $HIGH $LOW [COND]</code></td><td>条件成立で <code>PC = ($HIGH&lt;&lt;8)|$LOW</code> (<code>CAL</code>は現在PCをプッシュ)</td><td>-</td></tr>
+          <tr><td><code>RET</code></td><td><code>RET</code></td><td>スタックからポップし <code>PC = pop() + 1</code> へ帰還</td><td>-</td></tr>
+          <tr><td><code>MLD</code> (絶対)</td><td><code>MLD ADDRESS $DEST</code></td><td><code>$DEST = MEM[ADDRESS]</code> (0x00..0xFF)</td><td>-</td></tr>
+          <tr><td><code>MLD</code> (相対)</td><td><code>MLD $BASE OFFSET $DEST</code></td><td><code>$DEST = MEM[($BASE + OFFSET) &amp; 0xFF]</code> (0x0..0xF)</td><td>-</td></tr>
+          <tr><td><code>MST</code> (絶対)</td><td><code>MST ADDRESS $SRC</code></td><td><code>MEM[ADDRESS] = $SRC</code></td><td>-</td></tr>
+          <tr><td><code>MST</code> (相対)</td><td><code>MST $BASE OFFSET $SRC</code></td><td><code>MEM[($BASE + OFFSET) &amp; 0xFF] = $SRC</code></td><td>-</td></tr>
+          <tr><td><code>PLD</code></td><td><code>PLD PORT $DEST</code></td><td><code>$DEST = IN_PORT[PORT]</code> (0x0..0xF)</td><td>-</td></tr>
+          <tr><td><code>PST</code></td><td><code>PST PORT $SRC</code></td><td><code>OUT_PORT[PORT] = $SRC</code> (0x0..0xF)</td><td>-</td></tr>
+          <tr><td><code>LDI</code></td><td><code>LDI IMMEDIATE $DEST</code></td><td><code>$DEST = IMMEDIATE</code> (-128..255)</td><td>Z,C=0,S,E</td></tr>
+          <tr><td><code>ADI</code></td><td><code>ADI IMMEDIATE $DEST</code></td><td><code>$DEST = $DEST + IMMEDIATE</code> (-128..255)</td><td>Z,C,S,E</td></tr>
+          <tr><td><code>ADD</code></td><td><code>ADD $SRC-A $SRC-B $DEST</code></td><td><code>$DEST = $SRC-A + $SRC-B</code></td><td>Z,C,S,E</td></tr>
+          <tr><td><code>SUB</code></td><td><code>SUB $SRC-A $SRC-B $DEST</code></td><td><code>$DEST = $SRC-A - $SRC-B</code> (桁借りでC=1)</td><td>Z,C,S,E</td></tr>
+          <tr><td><code>RSH / RSA</code></td><td><code>RSH/RSA $SRC $DEST</code></td><td><code>$SRC</code>を1bit論理/算術右シフトして<code>$DEST</code>へ</td><td>Z,C=0,S,E</td></tr>
+          <tr><td><code>OR/NOR/AND/NAND/XOR/XNOR</code></td><td><code>(OP) $SRC $DEST</code></td><td><code>$DEST = $DEST (op) $SRC</code></td><td>Z,C=0,S,E</td></tr>
+          <tr><td><code>HLT</code></td><td><code>HLT</code></td><td>プログラム停止</td><td>-</td></tr>
+        </tbody>
+      </table>
+      <p><strong>条件コード (COND):</strong> <code>AL</code>(無条件・省略可), <code>EV</code>(偶数), <code>PO</code>(正/0含む: S=0), <code>NE</code>(負: S=1), <code>ZE</code>(ゼロ: Z=1), <code>NZ</code>(非ゼロ: Z=0), <code>CA</code>(キャリー/ボロー有: C=1), <code>NC</code>(無: C=0)</p>
+      <p><strong>構文補足:</strong> コメントは <code>;</code>、ラベルは <code>LABEL:</code>（大文字小文字区別）、マクロは <code>#define NAME VALUE</code>（大文字小文字区別）。数値は10進・16進(<code>0x</code>)・2進(<code>0b</code>)・<code>+</code>符号を許容（<code>#</code>プレフィックスは不可）。オペランド区切りは空白・カンマ両対応。</p>
+    </div>
+    <div class="modal-footer">
+      <button id="btnOkIsaModal" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ========================================================================
+     1. ISA METADATA & CONSTANTS
+     ======================================================================== */
+  const BINARY_OPS = new Set(['RSH', 'RSA', 'OR', 'NOR', 'AND', 'NAND', 'XOR', 'XNOR']);
+  const ALL_MNEMONICS = new Set([
+    'NOP', 'JMP', 'CAL', 'RET', 'MLD', 'MST', 'PLD', 'PST',
+    'LDI', 'ADI', 'ADD', 'SUB', 'HLT', ...BINARY_OPS
+  ]);
+  const COND_CODES = new Set(['AL', 'EV', 'PO', 'NE', 'ZE', 'NZ', 'CA', 'NC']);
+  const REG_REGEX = /^R(1[0-5]|[0-9])$/i;
+
+  const INSTRUCTION_DOCS = [
+    { name: 'NOP',  sig: 'NOP', desc: '何もしない' },
+    { name: 'JMP',  sig: 'JMP OFFSET [COND] / JMP $HI $LO [COND]', desc: '相対/絶対ジャンプ' },
+    { name: 'CAL',  sig: 'CAL OFFSET [COND] / CAL $HI $LO [COND]', desc: 'サブルーチンコール (PCをプッシュ)' },
+    { name: 'RET',  sig: 'RET', desc: 'サブルーチンから帰還 (PC=pop()+1)' },
+    { name: 'MLD',  sig: 'MLD ADDR $DST / MLD $BASE OFF $DST', desc: 'データメモリから読み込み' },
+    { name: 'MST',  sig: 'MST ADDR $SRC / MST $BASE OFF $SRC', desc: 'データメモリへ書き込み' },
+    { name: 'PLD',  sig: 'PLD PORT $DST', desc: '入力ポートから読み込み' },
+    { name: 'PST',  sig: 'PST PORT $SRC', desc: '出力ポートへ書き込み' },
+    { name: 'LDI',  sig: 'LDI IMM $DST', desc: '即値代入 (Z,C=0,S,E更新)' },
+    { name: 'ADI',  sig: 'ADI IMM $DST', desc: '即値加算 (Z,C,S,E更新)' },
+    { name: 'ADD',  sig: 'ADD $A $B $DST', desc: 'レジスタ間加算 (Z,C,S,E更新)' },
+    { name: 'SUB',  sig: 'SUB $A $B $DST', desc: 'レジスタ間減算 $A-$B (Z,C,S,E更新)' },
+    { name: 'RSH',  sig: 'RSH $SRC $DST', desc: '論理右シフト1bit (Z,C=0,S,E更新)' },
+    { name: 'RSA',  sig: 'RSA $SRC $DST', desc: '算術右シフト1bit (Z,C=0,S,E更新)' },
+    { name: 'OR',   sig: 'OR $SRC $DST', desc: '論理和 $DST |= $SRC (Z,C=0,S,E)' },
+    { name: 'NOR',  sig: 'NOR $SRC $DST', desc: '否定論理和 (Z,C=0,S,E)' },
+    { name: 'AND',  sig: 'AND $SRC $DST', desc: '論理積 $DST &= $SRC (Z,C=0,S,E)' },
+    { name: 'NAND', sig: 'NAND $SRC $DST', desc: '否定論理積 (Z,C=0,S,E)' },
+    { name: 'XOR',  sig: 'XOR $SRC $DST', desc: '排他的論理和 (Z,C=0,S,E)' },
+    { name: 'XNOR', sig: 'XNOR $SRC $DST', desc: '否定排他的論理和 (Z,C=0,S,E)' },
+    { name: 'HLT',  sig: 'HLT', desc: 'プログラム停止' }
+  ];
+
+  const COND_DOCS = [
+    { name: 'AL', desc: '無条件 (省略可)' },
+    { name: 'EV', desc: '偶数 (E=1)' },
+    { name: 'PO', desc: '正または0 (S=0)' },
+    { name: 'NE', desc: '負 (S=1)' },
+    { name: 'ZE', desc: 'ゼロ (Z=1)' },
+    { name: 'NZ', desc: '非ゼロ (Z=0)' },
+    { name: 'CA', desc: 'キャリー/ボロー有 (C=1)' },
+    { name: 'NC', desc: 'キャリー/ボロー無 (C=0)' }
+  ];
+
+  const SAMPLES = {
+    counter: `; ============================================
+; MOF-ST8C サンプル1: I/O加算 & 出力ポートデモ
+; 入力ポート 0x0 の値に加算値を足し、出力ポート 0x0 に出力します
+; 実行中に入力ポート 0x0 の値を変更してみてください！
+; ============================================
+#define IN_PORT  0x0
+#define OUT_PORT 0x0
+#define STEP_VAL +1
+
+        LDI 0x00, R1        ; カウンタ初期化
+Loop:
+        PLD IN_PORT, R2     ; 入力ポート0x0を読み込み
+        ADD R1, R2, R3      ; R3 = カウンタ + 入力値
+        PST OUT_PORT, R3    ; 出力ポート0x0に出力
+        ADI STEP_VAL, R1    ; カウンタ +1
+        JMP Loop, AL        ; 無限ループ
+`,
+    fibonacci: `; ============================================
+; MOF-ST8C サンプル2: フィボナッチ数列 (8bit)
+; データメモリ 0x00〜 にフィボナッチ数列を格納します
+; 8bitオーバーフロー(キャリー発生)で停止します
+; ============================================
+#define MEM_BASE 0x00
+
+        LDI 0, R1           ; F(0) = 0
+        LDI 1, R2           ; F(1) = 1
+        LDI MEM_BASE, R4    ; 書き込み先アドレス
+
+        MST R4, 0, R1       ; MEM[0] = 0
+        MST R4, 1, R2       ; MEM[1] = 1
+        ADI 2, R4           ; 次の格納位置 = 2
+
+FibLoop:
+        ADD R1, R2, R3      ; R3 = R1 + R2 (桁上げでC=1)
+        JMP Done, CA        ; キャリー発生なら終了
+        MST R4, 0, R3       ; MEM[R4] = R3
+        PST 0x0, R3         ; 出力ポート0x0にも表示
+        ADD R0, R2, R1      ; R1 = R2
+        ADD R0, R3, R2      ; R2 = R3
+        ADI +1, R4          ; アドレス++
+        JMP FibLoop         ; AL省略可
+
+Done:
+        HLT
+`,
+    subroutine: `; ============================================
+; MOF-ST8C サンプル3: サブルーチン (CAL/RET) & シフト演算
+; 入力値 0b10110100 の1のビット数を数えて 出力ポート0x1 に表示
+; ============================================
+#define TARGET_VAL 0b10110100
+
+        LDI TARGET_VAL, R1  ; 検査対象の8bit値
+        PST 0x0, R1         ; 元の値をポート0x0へ出力
+        CAL PopCount        ; サブルーチン呼び出し
+        PST 0x1, R2         ; ビット数結果をポート0x1へ出力
+        MST 0x10, R2        ; メモリ0x10にも保存
+        HLT
+
+; --- サブルーチン: R1の立っているビット数をR2に返す ---
+PopCount:
+        LDI 0, R2           ; カウント = 0
+        LDI 0x01, R3        ; ビットマスク = 0x01
+CountLoop:
+        ADD R1, R0, R0      ; R1 == 0 かチェック (R0書き込みでフラグのみ更新)
+        JMP CountEnd, ZE    ; ゼロなら終了
+        ADD R0, R1, R4      ; R4 = R1
+        AND R3, R4          ; R4 = R1 & 1
+        JMP SkipInc, ZE     ; 最下位ビットが0ならスキップ
+        ADI 1, R2           ; カウント++
+SkipInc:
+        RSH R1, R1          ; R1 = R1 >> 1 (論理右シフト)
+        JMP CountLoop
+CountEnd:
+        RET
+`
+  };
+
+  /* ========================================================================
+     2. HELPER UTILITIES
+     ======================================================================== */
+  const hex2 = (n) => ((n & 0xFF) >>> 0).toString(16).toUpperCase().padStart(2, '0');
+  const hex4 = (n) => ((n & 0xFFFF) >>> 0).toString(16).toUpperCase().padStart(4, '0');
+  const escapeHtml = (s) => s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function isValidIdent(s) {
+    return /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
+  }
+
+  function isReservedLabel(s) {
+    const up = s.toUpperCase();
+    return COND_CODES.has(up) || REG_REGEX.test(up);
+  }
+
+  function isReservedMacro(s) {
+    const up = s.toUpperCase();
+    return ALL_MNEMONICS.has(up) || COND_CODES.has(up) || REG_REGEX.test(up);
+  }
+
+  function parseRegister(tok) {
+    const m = REG_REGEX.exec(tok);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  /**
+   * Parse numeric literal supporting optional +/-, 0x/0X hex, 0b/0B binary, decimal.
+   * Rejects '#' prefix with explicit error.
+   */
+  function parseNumber(tok) {
+    if (tok.startsWith('#')) {
+      return { ok: false, error: `"#" プレフィックスは使用できません ("${tok.slice(1)}" のように記述してください)` };
+    }
+    const m = /^([+-])?(?:(0[xX])([0-9a-fA-F]+)|(0[bB])([01]+)|([0-9]+))$/.exec(tok);
+    if (!m) {
+      return { ok: false, error: `無効な数値表記です: "${tok}"` };
+    }
+    const sign = m[1] === '-' ? -1 : 1;
+    let mag;
+    if (m[2]) mag = parseInt(m[3], 16);
+    else if (m[4]) mag = parseInt(m[5], 2);
+    else mag = parseInt(m[6], 10);
+    return { ok: true, value: sign * mag, hasMinus: m[1] === '-' };
+  }
+
+  /**
+   * Tokenize operand list allowing spaces and/or commas, while flagging malformed commas.
+   */
+  function tokenizeOperands(str) {
+    const tokens = [];
+    let i = 0;
+    const len = str.length;
+    let expectTokenAfterComma = false;
+
+    while (i < len) {
+      while (i < len && /\s/.test(str[i])) i++;
+      if (i >= len) break;
+
+      if (str[i] === ',') {
+        if (tokens.length === 0 || expectTokenAfterComma) {
+          return { ok: false, error: '不要または連続したカンマがあります' };
+        }
+        expectTokenAfterComma = true;
+        i++;
+        continue;
+      }
+
+      const start = i;
+      while (i < len && !/\s/.test(str[i]) && str[i] !== ',') i++;
+      tokens.push(str.slice(start, i));
+      expectTokenAfterComma = false;
+    }
+
+    if (expectTokenAfterComma) {
+      return { ok: false, error: '末尾に不要なカンマがあります' };
+    }
+    return { ok: true, tokens };
+  }
+
+  /* ========================================================================
+     3. ASSEMBLER (2-PASS + #define PREPROCESSOR)
+     ======================================================================== */
+  function assemble(source) {
+    const rawLines = source.replace(/\r\n?/g, '\n').split('\n');
+    const errors = []; // { line (1-based), message }
+    const macros = new Map(); // name -> value (case-sensitive)
+    const labels = new Map(); // name -> pc (case-sensitive)
+    const pendingInstrs = []; // { pc, line, mnemonic, operandStr, raw }
+    const lineToPc = new Map(); // line (1-based) -> pc
+    const pcToLine = new Map(); // pc -> line (1-based)
+
+    const addError = (line, message) => {
+      errors.push({ line, message });
+    };
+
+    // Expand #define macros (case-sensitive, word boundary aware, cycle safe)
+    const expandMacros = (text, lineNum) => {
+      if (macros.size === 0) return text;
+      let current = text;
+      for (let depth = 0; depth < 16; depth++) {
+        let changed = false;
+        current = current.replace(/(^|[\s,])([A-Za-z_][A-Za-z0-9_]*)(?=$|[\s,])/g, (full, prefix, id) => {
+          if (macros.has(id)) {
+            changed = true;
+            return prefix + macros.get(id);
+          }
+          return full;
+        });
+        if (!changed) break;
+        if (depth === 15) {
+          addError(lineNum, '#define マクロの展開が循環しています');
+        }
+      }
+      return current;
+    };
+
+    // PASS 1: Strip comments, process #define, collect labels & instruction stubs
+    let pc = 0;
+    for (let idx = 0; idx < rawLines.length; idx++) {
+      const lineNum = idx + 1;
+      const rawLine = rawLines[idx];
+      const commentIdx = rawLine.indexOf(';');
+      let code = (commentIdx >= 0 ? rawLine.slice(0, commentIdx) : rawLine).trim();
+      if (!code) continue;
+
+      // Preprocessor directive check
+      if (code.startsWith('#')) {
+        const defMatch = /^#define\b(.*)$/i.exec(code);
+        if (!defMatch) {
+          addError(lineNum, `不明なプリプロセッサ指令です: "${code.split(/\s+/)[0]}" (使用可能: #define)`);
+          continue;
+        }
+        const rest = defMatch[1].trim();
+        const m = /^(\S+)\s+(.+)$/.exec(rest);
+        if (!m) {
+          addError(lineNum, '#define の書式が不正です ("#define 識別子 値" の形式で記述してください)');
+          continue;
+        }
+        const [, name, valRaw] = m;
+        if (!isValidIdent(name)) {
+          addError(lineNum, `マクロ名 "${name}" は無効な識別子です (英字または_で始め、英数字と_のみ使用可)`);
+          continue;
+        }
+        if (isReservedMacro(name)) {
+          addError(lineNum, `予約語 "${name}" はマクロ名として使用できません`);
+          continue;
+        }
+        if (macros.has(name)) {
+          addError(lineNum, `マクロ "${name}" はすでに定義されています`);
+          continue;
+        }
+        const expandedVal = expandMacros(valRaw.trim(), lineNum);
+        macros.set(name, expandedVal);
+        continue;
+      }
+
+      // Label definition (allow optional multiple labels or label + instruction on same line)
+      while (true) {
+        const lblMatch = /^([^\s:,]+):(?:\s*(.*))?$/.exec(code);
+        if (!lblMatch) break;
+        const lblName = lblMatch[1];
+        const afterLbl = (lblMatch[2] || '').trim();
+        if (!isValidIdent(lblName)) {
+          addError(lineNum, `ラベル名 "${lblName}" は無効な識別子です`);
+        } else if (isReservedLabel(lblName)) {
+          addError(lineNum, `レジスタ名・条件コード "${lblName}" はラベル名として使用できません`);
+        } else if (labels.has(lblName)) {
+          addError(lineNum, `ラベル "${lblName}" が重複定義されています`);
+        } else {
+          labels.set(lblName, pc);
+        }
+        code = afterLbl;
+        if (!code) break;
+      }
+
+      if (!code) continue;
+
+      if (pc >= 65536) {
+        addError(lineNum, 'プログラムメモリ容量 (65536命令) を超過しました');
+        break;
+      }
+
+      // Expand macros on the instruction line
+      const expanded = expandMacros(code, lineNum).trim();
+      const firstSpace = expanded.search(/[\s,]/);
+      const mnemonicRaw = firstSpace === -1 ? expanded : expanded.slice(0, firstSpace);
+      const operandStr = firstSpace === -1 ? '' : expanded.slice(firstSpace);
+
+      if (expanded[firstSpace] === ',') {
+        addError(lineNum, `命令 "${mnemonicRaw}" の直後にカンマは使用できません`);
+        continue;
+      }
+
+      lineToPc.set(lineNum, pc);
+      pcToLine.set(pc, lineNum);
+      pendingInstrs.push({
+        pc,
+        line: lineNum,
+        mnemonic: mnemonicRaw.toUpperCase(),
+        mnemonicRaw,
+        operandStr: operandStr.trim(),
+        displayText: code
+      });
+      pc++;
+    }
+
+    // PASS 2: Validate and decode each instruction
+    const program = new Map(); // pc -> instruction object
+
+    const checkRange = (tok, min, max, labelText, lineNum) => {
+      const p = parseNumber(tok);
+      if (!p.ok) {
+        addError(lineNum, `${labelText}: ${p.error}`);
+        return null;
+      }
+      if (p.value < min || p.value > max) {
+        addError(lineNum, `${labelText} (${tok} = ${p.value}) が範囲外です (${min}〜${max})`);
+        return null;
+      }
+      return p.value;
+    };
+
+    const checkReg = (tok, labelText, lineNum) => {
+      const r = parseRegister(tok);
+      if (r === null) {
+        addError(lineNum, `${labelText}にはレジスタ (R0〜R15) を指定してください (指定値: "${tok}")`);
+        return null;
+      }
+      return r;
+    };
+
+    const checkCond = (tok, lineNum) => {
+      const up = tok.toUpperCase();
+      if (!COND_CODES.has(up)) {
+        addError(lineNum, `無効な条件コード "${tok}" です (有効値: AL, EV, PO, NE, ZE, NZ, CA, NC)`);
+        return null;
+      }
+      return up;
+    };
+
+    for (const item of pendingInstrs) {
+      const { pc: addr, line, mnemonic, mnemonicRaw, operandStr, displayText } = item;
+
+      if (!ALL_MNEMONICS.has(mnemonic)) {
+        addError(line, `不明な命令です: "${mnemonicRaw}"`);
+        continue;
+      }
+
+      const tokRes = tokenizeOperands(operandStr);
+      if (!tokRes.ok) {
+        addError(line, tokRes.error);
+        continue;
+      }
+      const ops = tokRes.tokens;
+
+      // Dispatch per mnemonic
+      if (mnemonic === 'NOP' || mnemonic === 'RET' || mnemonic === 'HLT') {
+        if (ops.length !== 0) {
+          addError(line, `${mnemonic} 命令はオペランドを取りません (${ops.length}個指定されました)`);
+          continue;
+        }
+        program.set(addr, { op: mnemonic, pc: addr, line, text: displayText });
+      }
+      else if (mnemonic === 'JMP' || mnemonic === 'CAL') {
+        if (ops.length < 1 || ops.length > 3) {
+          addError(line, `${mnemonic} 命令のオペランド数が不正です (相対: OFFSET [COND] / 絶対: $HIGH $LOW [COND])`);
+          continue;
+        }
+        const r0 = parseRegister(ops[0]);
+        const r1 = ops.length >= 2 ? parseRegister(ops[1]) : null;
+
+        if (r0 !== null && r1 !== null) {
+          // Absolute jump/call: JMP/CAL $HIGH $LOW [COND]
+          let cond = 'AL';
+          if (ops.length === 3) {
+            cond = checkCond(ops[2], line);
+            if (!cond) continue;
+          }
+          program.set(addr, {
+            op: mnemonic + '_ABS',
+            isCall: mnemonic === 'CAL',
+            high: r0,
+            low: r1,
+            cond,
+            pc: addr,
+            line,
+            text: displayText
+          });
+        } else if (ops.length === 3) {
+          // 3 operands MUST be absolute jump
+          const hi = checkReg(ops[0], '上位アドレスレジスタ($HIGH)', line);
+          const lo = checkReg(ops[1], '下位アドレスレジスタ($LOW)', line);
+          const cond = checkCond(ops[2], line);
+          if (hi === null || lo === null || !cond) continue;
+          program.set(addr, {
+            op: mnemonic + '_ABS',
+            isCall: mnemonic === 'CAL',
+            high: hi,
+            low: lo,
+            cond,
+            pc: addr,
+            line,
+            text: displayText
+          });
+        } else {
+          // Relative jump/call: JMP/CAL OFFSET_OR_LABEL [COND]
+          if (r0 !== null) {
+            addError(line, `絶対ジャンプには2つのレジスタ ($HIGH $LOW) が必要です。相対ジャンプにはオフセットまたはラベルを指定してください`);
+            continue;
+          }
+          let offset = null;
+          if (labels.has(ops[0])) {
+            offset = labels.get(ops[0]) - addr;
+            if (offset < -128 || offset > 127) {
+              addError(line, `ラベル "${ops[0]}" への相対オフセット (${offset}) が範囲外です (-128〜127)`);
+              continue;
+            }
+          } else {
+            const p = parseNumber(ops[0]);
+            if (p.ok) {
+              if (p.value < -128 || p.value > 127) {
+                addError(line, `相対ジャンプのオフセット (${ops[0]} = ${p.value}) が範囲外です (-128〜127)`);
+                continue;
+              }
+              offset = p.value;
+            } else if (ops[0].startsWith('#')) {
+              addError(line, p.error);
+              continue;
+            } else {
+              addError(line, `未定義のラベルまたは無効なオフセットです: "${ops[0]}"`);
+              continue;
+            }
+          }
+
+          let cond = 'AL';
+          if (ops.length === 2) {
+            cond = checkCond(ops[1], line);
+            if (!cond) continue;
+          }
+          program.set(addr, {
+            op: mnemonic + '_REL',
+            isCall: mnemonic === 'CAL',
+            offset,
+            cond,
+            pc: addr,
+            line,
+            text: displayText
+          });
+        }
+      }
+      else if (mnemonic === 'MLD' || mnemonic === 'MST') {
+        const isLoad = mnemonic === 'MLD';
+        const regRole = isLoad ? '格納先レジスタ($DEST)' : '転送元レジスタ($SRC)';
+        if (ops.length === 2) {
+          // Absolute: MLD/MST ADDRESS $REG
+          const memAddr = checkRange(ops[0], 0, 255, 'データアドレス', line);
+          const reg = checkReg(ops[1], regRole, line);
+          if (memAddr === null || reg === null) continue;
+          program.set(addr, { op: mnemonic + '_ABS', addr: memAddr, reg, pc: addr, line, text: displayText });
+        } else if (ops.length === 3) {
+          // Indexed: MLD/MST $BASE OFFSET $REG
+          const base = checkReg(ops[0], 'ベースレジスタ($BASE)', line);
+          const off = checkRange(ops[1], 0, 15, '相対オフセット', line);
+          const reg = checkReg(ops[2], regRole, line);
+          if (base === null || off === null || reg === null) continue;
+          program.set(addr, { op: mnemonic + '_IDX', base, offset: off, reg, pc: addr, line, text: displayText });
+        } else {
+          addError(line, `${mnemonic} 命令は2個(絶対)または3個(インデックス付き)のオペランドが必要です`);
+          continue;
+        }
+      }
+      else if (mnemonic === 'PLD' || mnemonic === 'PST') {
+        if (ops.length !== 2) {
+          addError(line, `${mnemonic} 命令は2個のオペランドが必要です (PORT $REG)`);
+          continue;
+        }
+        const port = checkRange(ops[0], 0, 15, 'ポートアドレス', line);
+        const reg = checkReg(ops[1], mnemonic === 'PLD' ? '格納先レジスタ($DEST)' : '転送元レジスタ($SRC)', line);
+        if (port === null || reg === null) continue;
+        program.set(addr, { op: mnemonic, port, reg, pc: addr, line, text: displayText });
+      }
+      else if (mnemonic === 'LDI' || mnemonic === 'ADI') {
+        if (ops.length !== 2) {
+          addError(line, `${mnemonic} 命令は2個のオペランドが必要です (IMMEDIATE $DEST)`);
+          continue;
+        }
+        const imm = checkRange(ops[0], -128, 255, '即値(IMMEDIATE)', line);
+        const dest = checkReg(ops[1], '格納先レジスタ($DEST)', line);
+        if (imm === null || dest === null) continue;
+        program.set(addr, { op: mnemonic, imm: imm & 0xFF, dest, pc: addr, line, text: displayText });
+      }
+      else if (mnemonic === 'ADD' || mnemonic === 'SUB') {
+        if (ops.length !== 3) {
+          addError(line, `${mnemonic} 命令は3個のオペランドが必要です ($SRC-A $SRC-B $DEST)`);
+          continue;
+        }
+        const srcA = checkReg(ops[0], '第1オペランド($SRC-A)', line);
+        const srcB = checkReg(ops[1], '第2オペランド($SRC-B)', line);
+        const dest = checkReg(ops[2], '格納先レジスタ($DEST)', line);
+        if (srcA === null || srcB === null || dest === null) continue;
+        program.set(addr, { op: mnemonic, srcA, srcB, dest, pc: addr, line, text: displayText });
+      }
+      else if (BINARY_OPS.has(mnemonic)) {
+        if (ops.length !== 2) {
+          addError(line, `${mnemonic} 命令は2個のオペランドが必要です ($SRC $DEST)`);
+          continue;
+        }
+        const src = checkReg(ops[0], '第1オペランド($SRC)', line);
+        const dest = checkReg(ops[1], '第2オペランド($DEST)', line);
+        if (src === null || dest === null) continue;
+        program.set(addr, { op: 'ALU2', subtype: mnemonic, src, dest, pc: addr, line, text: displayText });
+      }
+    }
+
+    const errorsByLine = new Map();
+    for (const err of errors) {
+      if (!errorsByLine.has(err.line)) errorsByLine.set(err.line, []);
+      errorsByLine.get(err.line).push(err.message);
+    }
+
+    return {
+      program,
+      errors,
+      errorsByLine,
+      labels,
+      macros,
+      lineToPc,
+      pcToLine,
+      instrCount: pendingInstrs.length
+    };
+  }
+
+  /* ========================================================================
+     4. CPU EMULATOR CORE (MOF-ST8C)
+     ======================================================================== */
+  class MofSt8cCpu {
+    constructor() {
+      this.regs = new Uint8Array(16);
+      this.mem = new Uint8Array(256);
+      this.callStack = new Uint16Array(256);
+      this.inPorts = new Uint8Array(16);
+      this.outPorts = new Uint8Array(16);
+      this.resetProcessor();
+    }
+
+    /** Reset everything EXCEPT input ports */
+    resetProcessor() {
+      this.regs.fill(0);
+      this.mem.fill(0);
+      this.callStack.fill(0);
+      this.outPorts.fill(0);
+      this.pc = 0;
+      this.sp = 0;
+      this.flags = { Z: 0, C: 0, S: 0, E: 0 };
+      this.cycles = 0;
+      this.lastChangedReg = -1;
+      this.lastMemWrite = -1;
+      this.lastMemRead = -1;
+      this.lastOutPort = -1;
+      this.halted = false;
+      this.error = null;
+    }
+
+    /** Reset PC only */
+    resetPC() {
+      this.pc = 0;
+      this.halted = false;
+      this.error = null;
+    }
+
+    writeReg(idx, value) {
+      const v = value & 0xFF;
+      if (idx !== 0) {
+        this.regs[idx] = v;
+        this.lastChangedReg = idx;
+      } else {
+        this.regs[0] = 0;
+      }
+    }
+
+    updateFlags(result, carry) {
+      const r = result & 0xFF;
+      this.flags.Z = r === 0 ? 1 : 0;
+      this.flags.C = carry ? 1 : 0;
+      this.flags.S = (r & 0x80) !== 0 ? 1 : 0;
+      this.flags.E = (r & 1) === 0 ? 1 : 0;
+    }
+
+    checkCond(cond) {
+      const f = this.flags;
+      switch (cond) {
+        case 'AL': return true;
+        case 'EV': return f.E === 1;
+        case 'PO': return f.S === 0; // Includes 0
+        case 'NE': return f.S === 1;
+        case 'ZE': return f.Z === 1;
+        case 'NZ': return f.Z === 0;
+        case 'CA': return f.C === 1;
+        case 'NC': return f.C === 0;
+        default: return false;
+      }
+    }
+
+    /** Execute a single instruction at current PC. Returns 'ok' | 'halted' | 'error' */
+    step(program) {
+      this.lastChangedReg = -1;
+      this.lastMemWrite = -1;
+      this.lastMemRead = -1;
+      this.lastOutPort = -1;
+
+      const instr = program.get(this.pc);
+      if (!instr) {
+        // Reached end of program (or empty address): HALT
+        this.halted = true;
+        return 'halted';
+      }
+
+      this.cycles++;
+      this.regs[0] = 0; // Enforce zero register invariant
+
+      switch (instr.op) {
+        case 'NOP':
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+
+        case 'HLT':
+          this.halted = true;
+          return 'halted';
+
+        case 'JMP_REL':
+        case 'CAL_REL': {
+          if (this.checkCond(instr.cond)) {
+            if (instr.isCall) {
+              if (this.sp >= 256) {
+                this.error = `コールスタック オーバーフロー (PC=0x${hex4(this.pc)}, SP=0x${this.sp.toString(16).toUpperCase()})`;
+                this.halted = true;
+                return 'error';
+              }
+              this.callStack[this.sp] = this.pc; // Option A: push current PC
+              this.sp++;
+            }
+            this.pc = (this.pc + instr.offset) & 0xFFFF;
+          } else {
+            this.pc = (this.pc + 1) & 0xFFFF;
+          }
+          return 'ok';
+        }
+
+        case 'JMP_ABS':
+        case 'CAL_ABS': {
+          if (this.checkCond(instr.cond)) {
+            if (instr.isCall) {
+              if (this.sp >= 256) {
+                this.error = `コールスタック オーバーフロー (PC=0x${hex4(this.pc)}, SP=0x${this.sp.toString(16).toUpperCase()})`;
+                this.halted = true;
+                return 'error';
+              }
+              this.callStack[this.sp] = this.pc; // Option A: push current PC
+              this.sp++;
+            }
+            const target = ((this.regs[instr.high] << 8) | this.regs[instr.low]) & 0xFFFF;
+            this.pc = target;
+          } else {
+            this.pc = (this.pc + 1) & 0xFFFF;
+          }
+          return 'ok';
+        }
+
+        case 'RET': {
+          if (this.sp <= 0) {
+            this.error = `コールスタック アンダーフロー (PC=0x${hex4(this.pc)}, SP=0x00)`;
+            this.halted = true;
+            return 'error';
+          }
+          this.sp--;
+          this.pc = (this.callStack[this.sp] + 1) & 0xFFFF; // Option A: return to pop() + 1
+          return 'ok';
+        }
+
+        case 'MLD_ABS': {
+          const val = this.mem[instr.addr];
+          this.lastMemRead = instr.addr;
+          this.writeReg(instr.reg, val);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'MLD_IDX': {
+          const ea = (this.regs[instr.base] + instr.offset) & 0xFF;
+          const val = this.mem[ea];
+          this.lastMemRead = ea;
+          this.writeReg(instr.reg, val);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'MST_ABS': {
+          this.mem[instr.addr] = this.regs[instr.reg];
+          this.lastMemWrite = instr.addr;
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'MST_IDX': {
+          const ea = (this.regs[instr.base] + instr.offset) & 0xFF;
+          this.mem[ea] = this.regs[instr.reg];
+          this.lastMemWrite = ea;
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'PLD': {
+          this.writeReg(instr.reg, this.inPorts[instr.port]);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'PST': {
+          this.outPorts[instr.port] = this.regs[instr.reg];
+          this.lastOutPort = instr.port;
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'LDI': {
+          const res = instr.imm & 0xFF;
+          this.writeReg(instr.dest, res);
+          this.updateFlags(res, 0);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'ADI': {
+          const sum = this.regs[instr.dest] + (instr.imm & 0xFF);
+          const res = sum & 0xFF;
+          const carry = sum > 0xFF ? 1 : 0;
+          this.writeReg(instr.dest, res);
+          this.updateFlags(res, carry);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'ADD': {
+          const sum = this.regs[instr.srcA] + this.regs[instr.srcB];
+          const res = sum & 0xFF;
+          const carry = sum > 0xFF ? 1 : 0;
+          this.writeReg(instr.dest, res);
+          this.updateFlags(res, carry);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'SUB': {
+          const a = this.regs[instr.srcA];
+          const b = this.regs[instr.srcB];
+          const res = (a - b) & 0xFF;
+          const borrow = a < b ? 1 : 0;
+          this.writeReg(instr.dest, res);
+          this.updateFlags(res, borrow);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        case 'ALU2': {
+          const s = this.regs[instr.src];
+          const d = this.regs[instr.dest];
+          let res = 0;
+          switch (instr.subtype) {
+            case 'RSH':  res = (s >>> 1) & 0xFF; break;
+            case 'RSA':  res = ((s & 0x80) | (s >>> 1)) & 0xFF; break;
+            case 'OR':   res = (d | s) & 0xFF; break;
+            case 'NOR':  res = (~(d | s)) & 0xFF; break;
+            case 'AND':  res = (d & s) & 0xFF; break;
+            case 'NAND': res = (~(d & s)) & 0xFF; break;
+            case 'XOR':  res = (d ^ s) & 0xFF; break;
+            case 'XNOR': res = (~(d ^ s)) & 0xFF; break;
+          }
+          this.writeReg(instr.dest, res);
+          this.updateFlags(res, 0);
+          this.pc = (this.pc + 1) & 0xFFFF;
+          return 'ok';
+        }
+
+        default:
+          this.error = `未知の内部命令: ${instr.op}`;
+          this.halted = true;
+          return 'error';
+      }
+    }
+  }
+
+  /* ========================================================================
+     5. SYNTAX HIGHLIGHTING RENDERER
+     ======================================================================== */
+  function highlightLine(rawLine, labels, macros, hasError) {
+    const commentIdx = rawLine.indexOf(';');
+    const codePart = commentIdx >= 0 ? rawLine.slice(0, commentIdx) : rawLine;
+    const commentPart = commentIdx >= 0 ? rawLine.slice(commentIdx) : '';
+
+    let html = '';
+    // Tokenize preserving exact whitespace
+    const tokenRe = /([ \t]+)|(,)|([A-Za-z_][A-Za-z0-9_]*:)|(#[^\s,]*)|([+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|[0-9]+)(?=$|[\s,]))|([^\s,]+)/g;
+    let match;
+    let isFirstCodeToken = true;
+
+    while ((match = tokenRe.exec(codePart)) !== null) {
+      const [full, ws, comma, labelDef, hashTok, numTok, wordTok] = match;
+      if (ws) {
+        html += ws;
+      } else if (comma) {
+        html += `<span class="tok-punct">,</span>`;
+      } else if (labelDef) {
+        html += `<span class="tok-label">${escapeHtml(labelDef)}</span>`;
+      } else if (hashTok) {
+        const cls = hashTok.toLowerCase() === '#define' ? 'tok-directive' : 'tok-text';
+        html += `<span class="${cls}">${escapeHtml(hashTok)}</span>`;
+        isFirstCodeToken = false;
+      } else if (numTok) {
+        html += `<span class="tok-num">${escapeHtml(numTok)}</span>`;
+        isFirstCodeToken = false;
+      } else if (wordTok) {
+        const up = wordTok.toUpperCase();
+        let cls = 'tok-text';
+        if (isFirstCodeToken && ALL_MNEMONICS.has(up)) {
+          cls = 'tok-mnemonic';
+        } else if (REG_REGEX.test(wordTok)) {
+          cls = 'tok-reg';
+        } else if (COND_CODES.has(up)) {
+          cls = 'tok-cond';
+        } else if (macros.has(wordTok)) {
+          cls = 'tok-macro';
+        } else if (labels.has(wordTok)) {
+          cls = 'tok-label';
+        } else if (ALL_MNEMONICS.has(up)) {
+          cls = 'tok-mnemonic';
+        }
+        html += `<span class="${cls}">${escapeHtml(wordTok)}</span>`;
+        isFirstCodeToken = false;
+      }
+    }
+
+    if (hasError && codePart.trim().length > 0) {
+      html = `<span class="syn-err-span">${html}</span>`;
+    }
+    if (commentPart) {
+      html += `<span class="tok-comment">${escapeHtml(commentPart)}</span>`;
+    }
+    return html || ' ';
+  }
+
+  /* ========================================================================
+     6. APPLICATION STATE & DOM REFERENCES
+     ======================================================================== */
+  const cpu = new MofSt8cCpu();
+  let asmResult = assemble('');
+  let runState = 'ready'; // 'ready' | 'running' | 'paused' | 'halted' | 'error'
+  let rafId = null;
+  let lastFrameTime = 0;
+  let cycleBudget = 0;
+  let clockHz = 10;
+  let maxSpeed = false;
+  let currentFileName = 'program.asm';
+  let perfSampleTime = 0;
+  let perfSampleCycles = 0;
+  let measuredHz = 0;
+
+  // DOM Elements
+  const $ = (id) => document.getElementById(id);
+  const editorTextarea = $('editorTextarea');
+  const editorBackdrop = $('editorBackdrop');
+  const editorGutter = $('editorGutter');
+  const problemsList = $('problemsList');
+  const cursorStatus = $('cursorStatus');
+  const asmStatus = $('asmStatus');
+  const acPopup = $('acPopup');
+  const errorTooltip = $('errorTooltip');
+  const errorTooltipTitle = $('errorTooltipTitle');
+  const errorTooltipMsg = $('errorTooltipMsg');
+
+  const btnRun = $('btnRun');
+  const btnPause = $('btnPause');
+  const btnStep = $('btnStep');
+  const btnStop = $('btnStop');
+  const btnReset = $('btnReset');
+  const speedSlider = $('speedSlider');
+  const speedInput = $('speedInput');
+  const chkMaxSpeed = $('chkMaxSpeed');
+  const statusPill = $('statusPill');
+  const statusText = $('statusText');
+  const perfInfo = $('perfInfo');
+
+  const monPC = $('monPC');
+  const monSP = $('monSP');
+  const monNextInstr = $('monNextInstr');
+  const flagEls = { Z: $('flagZ'), C: $('flagC'), S: $('flagS'), E: $('flagE') };
+  const regGrid = $('regGrid');
+  const inPortGrid = $('inPortGrid');
+  const outPortGrid = $('outPortGrid');
+  const memTable = $('memTable');
+  const memAccessInfo = $('memAccessInfo');
+  const stackList = $('stackList');
+  const stackCountInfo = $('stackCountInfo');
+
+  const errorModalOverlay = $('errorModalOverlay');
+  const errorModalTitle = $('errorModalTitle');
+  const errorModalBody = $('errorModalBody');
+  const isaModalOverlay = $('isaModalOverlay');
+
+  const regCells = [];
+  const inPortInputs = [];
+  const outPortCells = [];
+  const memCells = [];
+
+  /* ========================================================================
+     7. INITIALIZE MONITOR DOM GRIDS
+     ======================================================================== */
+  function buildMonitorDOM() {
+    // Registers R0..R15
+    regGrid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const div = document.createElement('div');
+      div.className = 'reg-cell' + (i === 0 ? ' zero-reg' : '');
+      div.title = i === 0 ? 'R0: ゼロレジスタ (書き込み無効・常時00)' : `R${i}`;
+      div.innerHTML = `<span class="reg-name">R${i}${i === 0 ? ' (0)' : ''}</span><span class="reg-val">00</span>`;
+      regGrid.appendChild(div);
+      regCells.push(div);
+    }
+
+    // Input Ports 0x0..0xF
+    inPortGrid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const div = document.createElement('div');
+      div.className = 'port-cell';
+      const hexId = i.toString(16).toUpperCase();
+      div.innerHTML = `<span class="port-id">0x${hexId}</span>`;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.maxLength = 2;
+      inp.value = '00';
+      inp.className = 'port-input';
+      inp.setAttribute('aria-label', `入力ポート 0x${hexId}`);
+      inp.title = `入力ポート 0x${hexId} (16進 00〜FF)`;
+
+      inp.addEventListener('input', () => {
+        const clean = inp.value.trim();
+        if (/^[0-9a-fA-F]{1,2}$/.test(clean)) {
+          inp.classList.remove('invalid');
+          cpu.inPorts[i] = parseInt(clean, 16) & 0xFF;
+        } else if (clean === '') {
+          inp.classList.remove('invalid');
+          cpu.inPorts[i] = 0;
+        } else {
+          inp.classList.add('invalid');
+        }
+      });
+      inp.addEventListener('blur', () => {
+        inp.classList.remove('invalid');
+        inp.value = hex2(cpu.inPorts[i]);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          cpu.inPorts[i] = (cpu.inPorts[i] + 1) & 0xFF;
+          inp.value = hex2(cpu.inPorts[i]);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          cpu.inPorts[i] = (cpu.inPorts[i] - 1) & 0xFF;
+          inp.value = hex2(cpu.inPorts[i]);
+        } else if (e.key === 'Enter') {
+          inp.blur();
+        }
+      });
+
+      div.appendChild(inp);
+      inPortGrid.appendChild(div);
+      inPortInputs.push(inp);
+    }
+
+    // Output Ports 0x0..0xF
+    outPortGrid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const div = document.createElement('div');
+      div.className = 'port-cell';
+      const hexId = i.toString(16).toUpperCase();
+      div.innerHTML = `<span class="port-id">0x${hexId}</span><span class="port-val">00</span>`;
+      outPortGrid.appendChild(div);
+      outPortCells.push(div);
+    }
+
+    // Data Memory 16x16 table
+    let thead = '<thead><tr><th>ADDR</th>';
+    for (let c = 0; c < 16; c++) thead += `<th>+${c.toString(16).toUpperCase()}</th>`;
+    thead += '</tr></thead>';
+    let tbody = '<tbody>';
+    for (let r = 0; r < 16; r++) {
+      tbody += `<tr><td class="row-hdr">0x${(r * 16).toString(16).toUpperCase().padStart(2, '0')}</td>`;
+      for (let c = 0; c < 16; c++) {
+        const addr = r * 16 + c;
+        tbody += `<td id="memCell_${addr}" class="dim" title="MEM[0x${hex2(addr)}]">00</td>`;
+      }
+      tbody += '</tr>';
+    }
+    tbody += '</tbody>';
+    memTable.innerHTML = thead + tbody;
+    for (let a = 0; a < 256; a++) {
+      memCells.push($(`memCell_${a}`));
+    }
+  }
+
+  /* ========================================================================
+     8. RENDERING: EDITOR, GUTTER, MONITORS
+     ======================================================================== */
+  function renderEditor() {
+    const text = editorTextarea.value;
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    const activeLine = asmResult.pcToLine.get(cpu.pc) || -1;
+
+    // Build backdrop HTML
+    const codeHtml = new Array(lines.length);
+    const gutterHtml = new Array(lines.length);
+
+    for (let i = 0; i < lines.length; i++) {
+      const ln = i + 1;
+      const pcAddr = asmResult.lineToPc.get(ln);
+      const hasPc = pcAddr !== undefined;
+      const isPc = ln === activeLine;
+      const errs = asmResult.errorsByLine.get(ln);
+      const hasErr = !!errs;
+
+      let lineCls = 'code-line';
+      if (isPc) lineCls += ' is-pc';
+      if (hasErr) lineCls += ' has-error';
+
+      codeHtml[i] = `<span class="${lineCls}">${highlightLine(lines[i], asmResult.labels, asmResult.macros, hasErr)}</span>`;
+
+      let gCls = 'gutter-row';
+      if (hasPc) gCls += ' has-pc';
+      if (isPc) gCls += ' is-pc';
+      if (hasErr) gCls += ' has-error';
+
+      const leftIcon = hasErr
+        ? `<span class="gutter-err-dot" title="エラーあり">!</span>`
+        : `<span class="gutter-pc-arrow">${isPc ? '▶' : ''}</span>`;
+      const addrStr = hasPc ? hex4(pcAddr) : '';
+      const titleAttr = hasErr
+        ? ''
+        : (hasPc ? `title="クリックでPCを 0x${hex4(pcAddr)} に設定"` : '');
+
+      gutterHtml[i] = `<div class="${gCls}" data-line="${ln}" ${hasPc ? `data-pc="${pcAddr}"` : ''} ${titleAttr}>${leftIcon}<span class="gutter-addr">${addrStr}</span><span class="gutter-ln">${ln}</span></div>`;
+    }
+
+    editorBackdrop.innerHTML = codeHtml.join('');
+    editorGutter.innerHTML = gutterHtml.join('');
+    syncEditorScroll();
+    renderProblems();
+  }
+
+  function renderProblems() {
+    const errs = asmResult.errors;
+    asmStatus.textContent = `命令数: ${asmResult.instrCount} | エラー: ${errs.length}`;
+    asmStatus.style.color = errs.length > 0 ? 'var(--danger)' : 'var(--text-muted)';
+
+    if (errs.length === 0) {
+      problemsList.classList.remove('has-items');
+      problemsList.innerHTML = '';
+      return;
+    }
+
+    problemsList.classList.add('has-items');
+    problemsList.innerHTML = errs.map((e) =>
+      `<div class="problem-row" data-jump-line="${e.line}">
+        <span class="problem-ln">Ln ${e.line}</span>
+        <span>${escapeHtml(e.message)}</span>
+      </div>`
+    ).join('');
+  }
+
+  function updatePcHighlightOnly() {
+    const activeLine = asmResult.pcToLine.get(cpu.pc) || -1;
+    const gRows = editorGutter.children;
+    const cRows = editorBackdrop.children;
+    for (let i = 0; i < gRows.length; i++) {
+      const ln = i + 1;
+      const isPc = ln === activeLine;
+      const gRow = gRows[i];
+      if (gRow.classList.contains('is-pc') !== isPc) {
+        gRow.classList.toggle('is-pc', isPc);
+        const arrow = gRow.querySelector('.gutter-pc-arrow');
+        if (arrow) arrow.textContent = isPc ? '▶' : '';
+      }
+      if (cRows[i] && cRows[i].classList.contains('is-pc') !== isPc) {
+        cRows[i].classList.toggle('is-pc', isPc);
+      }
+    }
+  }
+
+  function renderMonitors() {
+    monPC.textContent = `0x${hex4(cpu.pc)}`;
+    monSP.textContent = `0x${cpu.sp.toString(16).toUpperCase().padStart(2, '0')}`;
+
+    const nextInstr = asmResult.program.get(cpu.pc);
+    monNextInstr.textContent = nextInstr ? nextInstr.text : '(HALT / 末尾)';
+
+    // Flags
+    for (const key of ['Z', 'C', 'S', 'E']) {
+      const on = cpu.flags[key] === 1;
+      const el = flagEls[key];
+      el.classList.toggle('on', on);
+      el.querySelector('.flag-val').textContent = on ? '1' : '0';
+    }
+
+    // Registers
+    for (let i = 0; i < 16; i++) {
+      const cell = regCells[i];
+      cell.querySelector('.reg-val').textContent = hex2(cpu.regs[i]);
+      cell.classList.toggle('changed', i === cpu.lastChangedReg);
+    }
+
+    // Output Ports
+    for (let i = 0; i < 16; i++) {
+      const cell = outPortCells[i];
+      cell.querySelector('.port-val').textContent = hex2(cpu.outPorts[i]);
+      cell.classList.toggle('changed', i === cpu.lastOutPort);
+    }
+
+    // Data Memory
+    for (let a = 0; a < 256; a++) {
+      const val = cpu.mem[a];
+      const td = memCells[a];
+      const text = hex2(val);
+      if (td.textContent !== text) td.textContent = text;
+      const isW = a === cpu.lastMemWrite;
+      const isR = a === cpu.lastMemRead;
+      td.className = isW ? 'mem-written' : isR ? 'mem-read' : (val !== 0 ? 'nonzero' : 'dim');
+    }
+    if (cpu.lastMemWrite >= 0) {
+      memAccessInfo.textContent = `書込: 0x${hex2(cpu.lastMemWrite)} = 0x${hex2(cpu.mem[cpu.lastMemWrite])}`;
+    } else if (cpu.lastMemRead >= 0) {
+      memAccessInfo.textContent = `読込: 0x${hex2(cpu.lastMemRead)} = 0x${hex2(cpu.mem[cpu.lastMemRead])}`;
+    } else {
+      memAccessInfo.textContent = '16進固定';
+    }
+
+    // Call Stack
+    const spHex = cpu.sp.toString(16).toUpperCase().padStart(2, '0');
+    stackCountInfo.textContent = `0x${spHex} / 0x100`;
+    if (cpu.sp === 0) {
+      stackList.innerHTML = `<div class="stack-empty">コールスタックは空です (SP = 0x00)</div>`;
+    } else {
+      let html = '';
+      for (let idx = cpu.sp - 1; idx >= 0; idx--) {
+        const isTop = idx === cpu.sp - 1;
+        const retTarget = (cpu.callStack[idx] + 1) & 0xFFFF;
+        html += `<div class="stack-row${isTop ? ' top-frame' : ''}">
+          <span class="stack-idx">[0x${hex2(idx)}]</span>
+          <span class="stack-val">0x${hex4(cpu.callStack[idx])}</span>
+          <span class="stack-idx" title="RET時の戻り先">→0x${hex4(retTarget)}</span>
+          ${isTop ? '<span class="stack-tag">TOP</span>' : ''}
+        </div>`;
+      }
+      stackList.innerHTML = html;
+    }
+
+    // Performance / Cycles
+    if (runState === 'running' && maxSpeed && measuredHz > 0) {
+      const rateStr = measuredHz >= 1000
+        ? `${(measuredHz / 1000).toFixed(1)} kHz`
+        : `${Math.round(measuredHz)} Hz`;
+      perfInfo.textContent = `Cycles: ${cpu.cycles.toLocaleString()} (${rateStr})`;
+    } else {
+      perfInfo.textContent = `Cycles: ${cpu.cycles.toLocaleString()}`;
+    }
+
+    updatePcHighlightOnly();
+  }
+
+  function setRunState(newState, labelOverride) {
+    runState = newState;
+    statusPill.className = 'status-pill ' + newState;
+    const labels = {
+      ready: 'READY',
+      running: maxSpeed ? 'RUNNING (MAX)' : `RUNNING (${clockHz} Hz)`,
+      paused: 'PAUSED',
+      halted: 'HALTED',
+      error: 'ERROR'
+    };
+    statusText.textContent = labelOverride || labels[newState] || newState.toUpperCase();
+
+    const isRunning = newState === 'running';
+    btnRun.disabled = isRunning;
+    btnPause.disabled = !isRunning;
+    btnStep.disabled = isRunning;
+  }
+
+  /* ========================================================================
+     9. EXECUTION LOOP & CONTROLS
+     ======================================================================== */
+  function stopAnimationLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function showErrorModal(title, items) {
+    errorModalTitle.textContent = title;
+    if (Array.isArray(items)) {
+      errorModalBody.innerHTML = `<p style="margin:0 0 6px;">実行前に以下の記法エラーを修正してください（クリックで該当行へ移動）:</p>
+        <ul class="err-popup-list">
+          ${items.map((e) => `<li class="err-popup-item" data-jump-line="${e.line}"><strong>Ln ${e.line}:</strong> ${escapeHtml(e.message)}</li>`).join('')}
+        </ul>`;
+    } else {
+      errorModalBody.innerHTML = `<div class="err-popup-item" style="cursor:default;">${escapeHtml(String(items))}</div>`;
+    }
+    errorModalOverlay.classList.add('open');
+  }
+
+  function closeErrorModal() {
+    errorModalOverlay.classList.remove('open');
+  }
+
+  function ensureAssembledValid() {
+    asmResult = assemble(editorTextarea.value);
+    renderEditor();
+    if (asmResult.errors.length > 0) {
+      setRunState('error', `SYNTAX ERROR (${asmResult.errors.length})`);
+      showErrorModal(`記法エラー (${asmResult.errors.length}件)`, asmResult.errors);
+      return false;
+    }
+    return true;
+  }
+
+  function startExecution() {
+    if (!ensureAssembledValid()) return;
+    if (asmResult.instrCount === 0) {
+      setRunState('halted', 'EMPTY PROGRAM');
+      return;
+    }
+    cpu.halted = false;
+    cpu.error = null;
+    setRunState('running');
+
+    // Execute 1 instruction immediately so low frequencies (e.g. 0.5Hz) feel responsive
+    const firstRes = cpu.step(asmResult.program);
+    if (firstRes === 'halted') {
+      setRunState('halted');
+      renderMonitors();
+      return;
+    }
+    if (firstRes === 'error') {
+      setRunState('error', 'RUNTIME ERROR');
+      renderMonitors();
+      showErrorModal('実行時エラー', cpu.error);
+      return;
+    }
+    renderMonitors();
+
+    lastFrameTime = performance.now();
+    perfSampleTime = lastFrameTime;
+    perfSampleCycles = cpu.cycles;
+    cycleBudget = 0;
+
+    const tick = (now) => {
+      if (runState !== 'running') return;
+      const dt = Math.min(now - lastFrameTime, 100); // cap dt for tab switches
+      lastFrameTime = now;
+
+      let outcome = 'ok';
+      if (maxSpeed) {
+        const deadline = performance.now() + 12; // ~12ms slice per frame keeps 60fps UI responsive
+        while (performance.now() < deadline) {
+          for (let batch = 0; batch < 1024; batch++) {
+            outcome = cpu.step(asmResult.program);
+            if (outcome !== 'ok') break;
+          }
+          if (outcome !== 'ok') break;
+        }
+        if (now - perfSampleTime >= 250) {
+          measuredHz = ((cpu.cycles - perfSampleCycles) * 1000) / (now - perfSampleTime);
+          perfSampleTime = now;
+          perfSampleCycles = cpu.cycles;
+        }
+      } else {
+        cycleBudget += (dt * clockHz) / 1000;
+        const steps = Math.floor(cycleBudget);
+        if (steps > 0) {
+          cycleBudget -= steps;
+          const cappedSteps = Math.min(steps, 5000);
+          for (let i = 0; i < cappedSteps; i++) {
+            outcome = cpu.step(asmResult.program);
+            if (outcome !== 'ok') break;
+          }
+        }
+      }
+
+      if (outcome === 'halted') {
+        stopAnimationLoop();
+        setRunState('halted');
+        renderMonitors();
+        return;
+      }
+      if (outcome === 'error') {
+        stopAnimationLoop();
+        setRunState('error', 'RUNTIME ERROR');
+        renderMonitors();
+        showErrorModal('実行時エラー', cpu.error);
+        return;
+      }
+
+      renderMonitors();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function pauseExecution() {
+    stopAnimationLoop();
+    if (runState === 'running') {
+      setRunState('paused');
+      renderMonitors();
+    }
+  }
+
+  function stepExecution() {
+    stopAnimationLoop();
+    if (!ensureAssembledValid()) return;
+    cpu.halted = false;
+    cpu.error = null;
+    const outcome = cpu.step(asmResult.program);
+    if (outcome === 'halted') {
+      setRunState('halted');
+    } else if (outcome === 'error') {
+      setRunState('error', 'RUNTIME ERROR');
+      showErrorModal('実行時エラー', cpu.error);
+    } else {
+      setRunState('paused');
+    }
+    renderMonitors();
+    scrollActiveLineIntoView();
+  }
+
+  function stopExecution() {
+    stopAnimationLoop();
+    cpu.resetPC();
+    setRunState('ready');
+    renderMonitors();
+  }
+
+  function resetProcessor() {
+    stopAnimationLoop();
+    cpu.resetProcessor();
+    setRunState('ready');
+    renderMonitors();
+  }
+
+  /* ========================================================================
+     10. SPEED CONTROL (LOGARITHMIC SLIDER 0.5Hz .. 10000Hz)
+     ======================================================================== */
+  const MIN_HZ = 0.5;
+  const MAX_HZ = 10000;
+  const LOG_MIN = Math.log(MIN_HZ);
+  const LOG_MAX = Math.log(MAX_HZ);
+
+  function sliderToHz(val) {
+    const t = Number(val) / 1000;
+    const raw = Math.exp(LOG_MIN + t * (LOG_MAX - LOG_MIN));
+    if (raw < 10) return Math.round(raw * 2) / 2;
+    if (raw < 100) return Math.round(raw);
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    return Math.round(raw / 100) * 100;
+  }
+
+  function hzToSlider(hz) {
+    const clamped = Math.max(MIN_HZ, Math.min(MAX_HZ, hz));
+    return Math.round(((Math.log(clamped) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 1000);
+  }
+
+  function setClockHz(hz) {
+    const clamped = Math.max(MIN_HZ, Math.min(MAX_HZ, Number(hz) || MIN_HZ));
+    clockHz = clamped;
+    speedInput.value = String(clamped);
+    speedSlider.value = String(hzToSlider(clamped));
+    if (runState === 'running' && !maxSpeed) {
+      statusText.textContent = `RUNNING (${clockHz} Hz)`;
+    }
+  }
+
+  /* ========================================================================
+     11. VSCODE-LIKE AUTOCOMPLETE & EDITOR INTERACTIONS
+     ======================================================================== */
+  let acItems = [];
+  let acIndex = 0;
+  let acReplaceStart = 0;
+  let acReplaceEnd = 0;
+
+  function syncEditorScroll() {
+    editorBackdrop.scrollTop = editorTextarea.scrollTop;
+    editorBackdrop.scrollLeft = editorTextarea.scrollLeft;
+    editorGutter.scrollTop = editorTextarea.scrollTop;
+  }
+
+  function updateCursorStatus() {
+    const pos = editorTextarea.selectionStart;
+    const before = editorTextarea.value.slice(0, pos);
+    const lines = before.split('\n');
+    const ln = lines.length;
+    const col = lines[lines.length - 1].length + 1;
+    cursorStatus.textContent = `Ln ${ln}, Col ${col}`;
+  }
+
+  function jumpToLine(lineNum) {
+    const lines = editorTextarea.value.split('\n');
+    const target = Math.max(1, Math.min(lines.length, lineNum));
+    let offset = 0;
+    for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+    editorTextarea.focus();
+    editorTextarea.setSelectionRange(offset, offset);
+    const lineHeight = 21;
+    editorTextarea.scrollTop = Math.max(0, (target - 5) * lineHeight);
+    syncEditorScroll();
+    updateCursorStatus();
+  }
+
+  function scrollActiveLineIntoView() {
+    const activeLine = asmResult.pcToLine.get(cpu.pc);
+    if (!activeLine) return;
+    const lineHeight = 21;
+    const top = (activeLine - 1) * lineHeight;
+    const viewTop = editorTextarea.scrollTop;
+    const viewBottom = viewTop + editorTextarea.clientHeight - lineHeight * 2;
+    if (top < viewTop || top > viewBottom) {
+      editorTextarea.scrollTop = Math.max(0, top - editorTextarea.clientHeight / 3);
+      syncEditorScroll();
+    }
+  }
+
+  function getCaretScreenCoords() {
+    const pos = editorTextarea.selectionStart;
+    const before = editorTextarea.value.slice(0, pos);
+    const lines = before.split('\n');
+    const lineIdx = lines.length - 1;
+    const colText = lines[lineIdx];
+
+    // Measure column width using a hidden canvas/span with identical monospace font
+    const style = getComputedStyle(editorTextarea);
+    const canvas = getCaretScreenCoords._canvas || (getCaretScreenCoords._canvas = document.createElement('canvas'));
+    const ctx = canvas.getContext('2d');
+    ctx.font = `${style.fontSize} ${style.fontFamily}`;
+    const textWidth = ctx.measureText(colText.replace(/\t/g, '    ')).width;
+
+    const rect = editorTextarea.getBoundingClientRect();
+    const x = rect.left + 12 + textWidth - editorTextarea.scrollLeft;
+    const y = rect.top + 8 + (lineIdx + 1) * 21 - editorTextarea.scrollTop;
+    return { x, y };
+  }
+
+  function buildCompletions(forceShow) {
+    const pos = editorTextarea.selectionStart;
+    if (pos !== editorTextarea.selectionEnd) {
+      closeAutocomplete();
+      return;
+    }
+
+    const val = editorTextarea.value;
+    const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+    const linePrefix = val.slice(lineStart, pos);
+
+    // Don't trigger inside comments
+    if (linePrefix.includes(';')) {
+      closeAutocomplete();
+      return;
+    }
+
+    const m = /([#A-Za-z0-9_]*)$/.exec(linePrefix);
+    const word = m ? m[1] : '';
+    if (!forceShow && word.length === 0) {
+      closeAutocomplete();
+      return;
+    }
+
+    // Determine context: start of line (after optional label) vs operand position
+    const beforeWord = linePrefix.slice(0, linePrefix.length - word.length).replace(/^\s*([A-Za-z_][A-Za-z0-9_]*:\s*)*/, '').trim();
+    const isStartOfInstr = beforeWord.length === 0;
+    const firstTok = beforeWord.split(/[\s,]+/)[0]?.toUpperCase() || '';
+
+    const candidates = [];
+
+    if (isStartOfInstr) {
+      candidates.push({ label: '#define', insert: '#define ', kind: 'DIR', detail: 'プリプロセスマクロ定義' });
+      for (const d of INSTRUCTION_DOCS) {
+        candidates.push({ label: d.name, insert: d.name + (d.name === 'NOP' || d.name === 'RET' || d.name === 'HLT' ? '' : ' '), kind: 'OP', detail: `${d.sig} — ${d.desc}` });
+      }
+    } else {
+      // Operands context
+      if (firstTok === 'JMP' || firstTok === 'CAL') {
+        for (const lbl of asmResult.labels.keys()) {
+          candidates.push({ label: lbl, insert: lbl, kind: 'LBL', detail: `ラベル (PC=0x${hex4(asmResult.labels.get(lbl))})` });
+        }
+        for (const c of COND_DOCS) {
+          candidates.push({ label: c.name, insert: c.name, kind: 'CND', detail: c.desc });
+        }
+      }
+      for (const [mName, mVal] of asmResult.macros.entries()) {
+        candidates.push({ label: mName, insert: mName, kind: 'MAC', detail: `= ${mVal}` });
+      }
+      for (let i = 0; i < 16; i++) {
+        candidates.push({
+          label: `R${i}`,
+          insert: `R${i}`,
+          kind: 'REG',
+          detail: i === 0 ? 'ゼロレジスタ (常時 0x00)' : `汎用レジスタ ${i}`
+        });
+      }
+      if (firstTok !== 'JMP' && firstTok !== 'CAL') {
+        for (const lbl of asmResult.labels.keys()) {
+          candidates.push({ label: lbl, insert: lbl, kind: 'LBL', detail: `ラベル (PC=0x${hex4(asmResult.labels.get(lbl))})` });
+        }
+      }
+    }
+
+    const q = word.toLowerCase();
+    const filtered = candidates.filter((c) => {
+      if (!q) return true;
+      return c.label.toLowerCase().startsWith(q) && c.label.toLowerCase() !== q;
+    });
+
+    if (filtered.length === 0) {
+      closeAutocomplete();
+      return;
+    }
+
+    acItems = filtered.slice(0, 14);
+    acIndex = 0;
+    acReplaceStart = pos - word.length;
+    acReplaceEnd = pos;
+    renderAutocomplete();
+  }
+
+  function renderAutocomplete() {
+    acPopup.innerHTML = acItems.map((item, i) =>
+      `<div class="ac-item${i === acIndex ? ' selected' : ''}" data-ac-idx="${i}" role="option">
+        <span class="ac-left">
+          <span class="ac-kind">${item.kind}</span>
+          <span class="ac-label">${escapeHtml(item.label)}</span>
+        </span>
+        <span class="ac-detail">${escapeHtml(item.detail)}</span>
+      </div>`
+    ).join('');
+
+    const coords = getCaretScreenCoords();
+    acPopup.classList.add('open');
+    const popW = acPopup.offsetWidth || 300;
+    const popH = acPopup.offsetHeight || 200;
+    const left = Math.min(coords.x, window.innerWidth - popW - 12);
+    const top = (coords.y + popH > window.innerHeight - 12) ? Math.max(8, coords.y - popH - 22) : coords.y;
+    acPopup.style.left = `${Math.max(8, left)}px`;
+    acPopup.style.top = `${top}px`;
+  }
+
+  function closeAutocomplete() {
+    acPopup.classList.remove('open');
+    acItems = [];
+    acIndex = 0;
+  }
+
+  function acceptAutocomplete(index) {
+    const item = acItems[index];
+    if (!item) return;
+    const val = editorTextarea.value;
+    const nextVal = val.slice(0, acReplaceStart) + item.insert + val.slice(acReplaceEnd);
+    const nextCaret = acReplaceStart + item.insert.length;
+    editorTextarea.value = nextVal;
+    editorTextarea.setSelectionRange(nextCaret, nextCaret);
+    closeAutocomplete();
+    handleCodeChanged();
+  }
+
+  /* ========================================================================
+     12. CODE CHANGE & HOVER ERROR TOOLTIP
+     ======================================================================== */
+  let reassembleTimer = null;
+  function handleCodeChanged() {
+    if (runState === 'running') {
+      pauseExecution();
+    }
+    updateCursorStatus();
+    clearTimeout(reassembleTimer);
+    reassembleTimer = setTimeout(() => {
+      asmResult = assemble(editorTextarea.value);
+      renderEditor();
+      renderMonitors();
+    }, 60);
+  }
+
+  function showHoverErrorTooltip(lineNum, clientX, clientY) {
+    const errs = asmResult.errorsByLine.get(lineNum);
+    if (!errs || errs.length === 0) {
+      errorTooltip.classList.remove('open');
+      return;
+    }
+    errorTooltipTitle.textContent = `記法エラー (Ln ${lineNum})`;
+    errorTooltipMsg.innerHTML = errs.map((m) => `<div>• ${escapeHtml(m)}</div>`).join('');
+    errorTooltip.classList.add('open');
+    const w = errorTooltip.offsetWidth || 280;
+    const h = errorTooltip.offsetHeight || 60;
+    const left = Math.min(clientX + 14, window.innerWidth - w - 12);
+    const top = Math.min(clientY + 14, window.innerHeight - h - 12);
+    errorTooltip.style.left = `${Math.max(8, left)}px`;
+    errorTooltip.style.top = `${Math.max(8, top)}px`;
+  }
+
+  /* ========================================================================
+     13. EVENT WIRING
+     ======================================================================== */
+  function wireEvents() {
+    // Editor input / scroll / keydown
+    editorTextarea.addEventListener('input', () => {
+      handleCodeChanged();
+      buildCompletions(false);
+    });
+    editorTextarea.addEventListener('scroll', () => {
+      syncEditorScroll();
+      closeAutocomplete();
+    });
+    editorTextarea.addEventListener('click', () => {
+      updateCursorStatus();
+      closeAutocomplete();
+    });
+    editorTextarea.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        updateCursorStatus();
+        closeAutocomplete();
+      }
+    });
+    editorTextarea.addEventListener('blur', () => {
+      setTimeout(closeAutocomplete, 150);
+    });
+
+    editorTextarea.addEventListener('keydown', (e) => {
+      const acOpen = acPopup.classList.contains('open') && acItems.length > 0;
+      if (acOpen) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          acIndex = (acIndex + 1) % acItems.length;
+          renderAutocomplete();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          acIndex = (acIndex - 1 + acItems.length) % acItems.length;
+          renderAutocomplete();
+          return;
+        }
+        if (e.key === 'Tab' || e.key === 'Enter') {
+          e.preventDefault();
+          acceptAutocomplete(acIndex);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeAutocomplete();
+          return;
+        }
+      }
+
+      if (e.ctrlKey && e.code === 'Space') {
+        e.preventDefault();
+        buildCompletions(true);
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorTextarea.selectionStart;
+        const end = editorTextarea.selectionEnd;
+        const val = editorTextarea.value;
+        editorTextarea.value = val.slice(0, start) + '    ' + val.slice(end);
+        editorTextarea.setSelectionRange(start + 4, start + 4);
+        handleCodeChanged();
+      }
+    });
+
+    // Autocomplete click
+    acPopup.addEventListener('mousedown', (e) => {
+      const itemEl = e.target.closest('.ac-item');
+      if (!itemEl) return;
+      e.preventDefault();
+      acceptAutocomplete(Number(itemEl.dataset.acIdx));
+    });
+
+    // Gutter click -> set PC!
+    editorGutter.addEventListener('click', (e) => {
+      const row = e.target.closest('.gutter-row');
+      if (!row || row.dataset.pc === undefined) return;
+      const targetPc = Number(row.dataset.pc);
+      if (runState === 'running') pauseExecution();
+      cpu.pc = targetPc & 0xFFFF;
+      cpu.halted = false;
+      cpu.error = null;
+      if (runState === 'halted' || runState === 'error') setRunState('paused');
+      renderMonitors();
+    });
+
+    // Hover error tooltip on gutter and editor code area
+    editorGutter.addEventListener('mousemove', (e) => {
+      const row = e.target.closest('.gutter-row');
+      if (row && row.dataset.line) {
+        showHoverErrorTooltip(Number(row.dataset.line), e.clientX, e.clientY);
+      } else {
+        errorTooltip.classList.remove('open');
+      }
+    });
+    editorGutter.addEventListener('mouseleave', () => errorTooltip.classList.remove('open'));
+
+    editorTextarea.addEventListener('mousemove', (e) => {
+      const rect = editorTextarea.getBoundingClientRect();
+      const relY = e.clientY - rect.top - 8 + editorTextarea.scrollTop;
+      const ln = Math.floor(relY / 21) + 1;
+      showHoverErrorTooltip(ln, e.clientX, e.clientY);
+    });
+    editorTextarea.addEventListener('mouseleave', () => errorTooltip.classList.remove('open'));
+
+    // Problems panel & Error modal click-to-jump
+    problemsList.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-jump-line]');
+      if (row) jumpToLine(Number(row.dataset.jumpLine));
+    });
+    errorModalBody.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-jump-line]');
+      if (row) {
+        closeErrorModal();
+        jumpToLine(Number(row.dataset.jumpLine));
+      }
+    });
+
+    // Execution Buttons
+    btnRun.addEventListener('click', startExecution);
+    btnPause.addEventListener('click', pauseExecution);
+    btnStep.addEventListener('click', stepExecution);
+    btnStop.addEventListener('click', stopExecution);
+    btnReset.addEventListener('click', resetProcessor);
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F5') { e.preventDefault(); if (runState !== 'running') startExecution(); }
+      else if (e.key === 'F6') { e.preventDefault(); pauseExecution(); }
+      else if (e.key === 'F10') { e.preventDefault(); if (runState !== 'running') stepExecution(); }
+      else if (e.key === 'Escape') {
+        closeErrorModal();
+        isaModalOverlay.classList.remove('open');
+      }
+    });
+
+    // Speed controls
+    speedSlider.addEventListener('input', () => setClockHz(sliderToHz(speedSlider.value)));
+    speedInput.addEventListener('change', () => setClockHz(speedInput.value));
+    speedInput.addEventListener('input', () => {
+      const v = Number(speedInput.value);
+      if (!Number.isNaN(v) && v >= MIN_HZ && v <= MAX_HZ) {
+        clockHz = v;
+        speedSlider.value = String(hzToSlider(v));
+        if (runState === 'running' && !maxSpeed) statusText.textContent = `RUNNING (${clockHz} Hz)`;
+      }
+    });
+    chkMaxSpeed.addEventListener('change', () => {
+      maxSpeed = chkMaxSpeed.checked;
+      speedSlider.disabled = maxSpeed;
+      speedInput.disabled = maxSpeed;
+      if (runState === 'running') {
+        statusText.textContent = maxSpeed ? 'RUNNING (MAX)' : `RUNNING (${clockHz} Hz)`;
+      }
+    });
+
+    // Clear input ports
+    $('btnClearInPorts').addEventListener('click', () => {
+      cpu.inPorts.fill(0);
+      for (let i = 0; i < 16; i++) inPortInputs[i].value = '00';
+    });
+
+    // File Load / Save / Samples
+    $('btnLoad').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      currentFileName = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        stopExecution();
+        editorTextarea.value = String(reader.result || '');
+        asmResult = assemble(editorTextarea.value);
+        renderEditor();
+        renderMonitors();
+        updateCursorStatus();
+      };
+      reader.readAsText(file, 'UTF-8');
+      e.target.value = '';
+    });
+
+    $('btnSave').addEventListener('click', () => {
+      const blob = new Blob([editorTextarea.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentFileName.endsWith('.asm') ? currentFileName : `${currentFileName}.asm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    $('sampleSelect').addEventListener('change', (e) => {
+      const key = e.target.value;
+      if (!key || !SAMPLES[key]) return;
+      resetProcessor();
+      editorTextarea.value = SAMPLES[key];
+      currentFileName = `mof_st8c_${key}.asm`;
+      asmResult = assemble(editorTextarea.value);
+      renderEditor();
+      renderMonitors();
+      updateCursorStatus();
+      e.target.value = '';
+    });
+
+    // Theme selector
+    const themeSelect = $('themeSelect');
+    const savedTheme = localStorage.getItem('mof_st8c_theme');
+    if (savedTheme) {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      themeSelect.value = savedTheme;
+    }
+    themeSelect.addEventListener('change', () => {
+      const th = themeSelect.value;
+      document.documentElement.classList.add('theme-switching');
+      document.documentElement.setAttribute('data-theme', th);
+      localStorage.setItem('mof_st8c_theme', th);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.documentElement.classList.remove('theme-switching');
+      }));
+    });
+
+    // Modals
+    $('btnCloseErrorModal').addEventListener('click', closeErrorModal);
+    $('btnOkErrorModal').addEventListener('click', closeErrorModal);
+    errorModalOverlay.addEventListener('click', (e) => { if (e.target === errorModalOverlay) closeErrorModal(); });
+
+    $('btnIsaRef').addEventListener('click', () => isaModalOverlay.classList.add('open'));
+    $('btnCloseIsaModal').addEventListener('click', () => isaModalOverlay.classList.remove('open'));
+    $('btnOkIsaModal').addEventListener('click', () => isaModalOverlay.classList.remove('open'));
+    isaModalOverlay.addEventListener('click', (e) => { if (e.target === isaModalOverlay) isaModalOverlay.classList.remove('open'); });
+  }
+
+  /* ========================================================================
+     14. BOOTSTRAP & EXPOSE TEST HOOKS
+     ======================================================================== */
+  buildMonitorDOM();
+  wireEvents();
+  setClockHz(10);
+  editorTextarea.value = SAMPLES.fibonacci;
+  asmResult = assemble(editorTextarea.value);
+  renderEditor();
+  renderMonitors();
+  updateCursorStatus();
+
+  // Expose internal API for automated testing/debugging if needed
+  window.__MOF_ST8C__ = { assemble, MofSt8cCpu, cpu };
+})();
+</script>
+</body>
+</html>
