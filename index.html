@@ -1142,6 +1142,150 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
   color: var(--syn-mnemonic);
   font-weight: 600;
 }
+
+/* Binary Export Modal */
+.modal.export-modal {
+  max-width: 780px;
+}
+.export-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-cell);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+.export-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.export-label {
+  min-width: 112px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.seg-btn {
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  padding: 4px 10px;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-size: 12px;
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.seg-btn.active:hover {
+  background: var(--accent-hover);
+}
+.preset-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.export-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.export-summary strong { color: var(--text-strong); }
+.export-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.export-tab {
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.export-tab.active {
+  background: var(--bg-editor);
+  color: var(--text-strong);
+  border-color: var(--border);
+}
+.export-preview-pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--text-main);
+}
+.export-table-wrap {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-editor);
+}
+.export-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+}
+.export-table th, .export-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+.export-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-panel-header);
+  color: var(--text-strong);
+  z-index: 1;
+}
+.bit-seg {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-right: 3px;
+  font-weight: 600;
+}
+.bit-op   { background: rgba(86, 156, 214, 0.22); color: var(--syn-mnemonic); }
+.bit-reg  { background: rgba(156, 220, 254, 0.18); color: var(--syn-reg); }
+.bit-imm  { background: rgba(181, 206, 168, 0.20); color: var(--syn-num); }
+.bit-cond { background: rgba(197, 134, 192, 0.22); color: var(--syn-cond); }
+.bit-zero { background: rgba(128, 128, 128, 0.16); color: var(--text-muted); }
+.export-warn {
+  color: var(--warning);
+  font-size: 11.5px;
+}
 </style>
 </head>
 <body>
@@ -1157,6 +1301,7 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
       <input type="file" id="fileInput" accept=".asm,.s,.txt,.mof" style="display:none">
       <button id="btnLoad" title="ローカルファイルから読み込み">📂 開く</button>
       <button id="btnSave" title="コードをローカルに保存">💾 保存</button>
+      <button id="btnExportBin" title="アセンブリを16bitバイナリへ変換・出力">📦 バイナリ出力</button>
       <select id="sampleSelect" title="サンプルプログラムを読み込み">
         <option value="">サンプルを選択...</option>
         <option value="counter">1. I/O加算 &amp; 出力ポートデモ</option>
@@ -1408,6 +1553,105 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
     </div>
     <div class="modal-footer">
       <button id="btnOkIsaModal" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- BINARY EXPORT MODAL -->
+<div class="modal-overlay" id="exportModalOverlay">
+  <div class="modal export-modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-header">
+      <span id="exportModalTitle">📦 バイナリ変換 / 出力 (MOF-ST8C 16-bit)</span>
+      <button id="btnCloseExportModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-options">
+        <!-- Format -->
+        <div class="export-row">
+          <span class="export-label">出力形式:</span>
+          <div class="seg-group" id="exportFormatGroup">
+            <button type="button" class="seg-btn active" data-format="bin">生バイナリ (.bin)</button>
+            <button type="button" class="seg-btn" data-format="bintxt">2進数テキスト (.txt / デバッグ用)</button>
+          </div>
+        </div>
+
+        <!-- Binary-specific options -->
+        <div class="export-row" id="optBinRow">
+          <span class="export-label">バイト順:</span>
+          <div class="seg-group" id="exportEndianGroup">
+            <button type="button" class="seg-btn active" data-endian="big">ビッグエンディアン (上位先)</button>
+            <button type="button" class="seg-btn" data-endian="little">リトルエンディアン (下位先)</button>
+          </div>
+        </div>
+
+        <!-- Text-specific options -->
+        <div class="export-row" id="optTxtRow" style="display:none;">
+          <span class="export-label">テキスト詳細:</span>
+          <div class="seg-group" id="exportBitSepGroup">
+            <button type="button" class="seg-btn active" data-sep="field">フィールド区切り</button>
+            <button type="button" class="seg-btn" data-sep="nibble">4bit区切り</button>
+            <button type="button" class="seg-btn" data-sep="none">区切りなし</button>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;font-size:12px;">
+            <input type="checkbox" id="chkExportComments" checked style="accent-color:var(--accent);margin:0;">
+            元アセンブリを右側に併記
+          </label>
+        </div>
+
+        <!-- Padding options -->
+        <div class="export-row">
+          <span class="export-label">パディング:</span>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;font-size:12px;">
+            <input type="checkbox" id="chkExportPad" style="accent-color:var(--accent);margin:0;">
+            末尾を指定ワード数まで埋める
+          </label>
+          <div id="padControls" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;opacity:0.45;pointer-events:none;">
+            <input type="number" id="inputPadWords" min="1" max="65536" value="256" style="width:78px;text-align:right;" class="mono">
+            <span style="font-size:11.5px;color:var(--text-muted);">ワード</span>
+            <button type="button" class="preset-btn" data-pad-preset="256">256</button>
+            <button type="button" class="preset-btn" data-pad-preset="1024">1K</button>
+            <button type="button" class="preset-btn" data-pad-preset="4096">4K</button>
+            <button type="button" class="preset-btn" data-pad-preset="65536">64K</button>
+            <select id="selectPadFill" aria-label="パディング埋め値" style="font-size:11.5px;">
+              <option value="0x0000">0x0000 (NOP)</option>
+              <option value="0x000F">0x000F (HLT)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="export-summary">
+        <span id="exportSummaryText"></span>
+        <span id="exportWarnText" class="export-warn"></span>
+      </div>
+
+      <div class="export-tabs" id="exportTabs">
+        <button type="button" class="export-tab active" data-tab="output">出力プレビュー</button>
+        <button type="button" class="export-tab" data-tab="fields">ビット構造一覧 (D→S)</button>
+      </div>
+
+      <pre class="export-preview-pre" id="exportOutputPreview"></pre>
+      <div class="export-table-wrap" id="exportFieldsPreview" style="display:none;">
+        <table class="export-table">
+          <thead>
+            <tr>
+              <th>PC</th>
+              <th>ビット構造 (MSB D → S LSB)</th>
+              <th>HEX</th>
+              <th>アセンブリ</th>
+            </tr>
+          </thead>
+          <tbody id="exportFieldsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+      <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="exportFileNameLabel"></span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btnCopyExport">📋 コピー</button>
+        <button type="button" id="btnDownloadExport" class="primary">⬇ ダウンロード</button>
+        <button type="button" id="btnOkExportModal">閉じる</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2237,6 +2481,271 @@ CountEnd:
   }
 
   /* ========================================================================
+     4B. 16-BIT BINARY ENCODER & EXPORT BUILDER
+     ======================================================================== */
+  const COND_BITS = { AL: 0, EV: 1, PO: 2, NE: 3, ZE: 4, NZ: 5, CA: 6, NC: 7 };
+  const ALU2_TYPE_BITS = { RSH: 0, RSA: 1, OR: 2, NOR: 3, AND: 4, NAND: 5, XOR: 6, XNOR: 7 };
+
+  const bin16 = (word) => ((word & 0xFFFF) >>> 0).toString(2).padStart(16, '0');
+
+  /**
+   * Encode a decoded instruction into its 16-bit MOF-ST8C machine word.
+   * MSB = bit 15 (col D), LSB = bit 0 (col S). Unused bits are 0.
+   */
+  function encodeInstruction(instr) {
+    switch (instr.op) {
+      case 'NOP':
+        return 0x0000;
+      case 'JMP_REL':
+      case 'CAL_REL':
+        return (((instr.offset & 0xFF) << 8)
+          | ((instr.isCall ? 1 : 0) << 7)
+          | ((COND_BITS[instr.cond] & 0x7) << 4)
+          | 0b0001) & 0xFFFF;
+      case 'JMP_ABS':
+      case 'CAL_ABS':
+        return (((instr.high & 0xF) << 12)
+          | ((instr.low & 0xF) << 8)
+          | ((instr.isCall ? 1 : 0) << 7)
+          | ((COND_BITS[instr.cond] & 0x7) << 4)
+          | 0b0010) & 0xFFFF;
+      case 'RET':
+        return 0x0003;
+      case 'MLD_ABS':
+        return (((instr.addr & 0xFF) << 8) | ((instr.reg & 0xF) << 4) | 0b0100) & 0xFFFF;
+      case 'MLD_IDX':
+        return (((instr.base & 0xF) << 12) | ((instr.offset & 0xF) << 8) | ((instr.reg & 0xF) << 4) | 0b0101) & 0xFFFF;
+      case 'MST_ABS':
+        return (((instr.addr & 0xFF) << 8) | ((instr.reg & 0xF) << 4) | 0b0110) & 0xFFFF;
+      case 'MST_IDX':
+        return (((instr.base & 0xF) << 12) | ((instr.offset & 0xF) << 8) | ((instr.reg & 0xF) << 4) | 0b0111) & 0xFFFF;
+      case 'PLD':
+        return (((instr.port & 0xF) << 8) | ((instr.reg & 0xF) << 4) | 0b1000) & 0xFFFF;
+      case 'PST':
+        return (((instr.port & 0xF) << 8) | ((instr.reg & 0xF) << 4) | 0b1001) & 0xFFFF;
+      case 'LDI':
+        return (((instr.imm & 0xFF) << 8) | ((instr.dest & 0xF) << 4) | 0b1010) & 0xFFFF;
+      case 'ADI':
+        return (((instr.imm & 0xFF) << 8) | ((instr.dest & 0xF) << 4) | 0b1011) & 0xFFFF;
+      case 'ADD':
+        return (((instr.srcA & 0xF) << 12) | ((instr.srcB & 0xF) << 8) | ((instr.dest & 0xF) << 4) | 0b1100) & 0xFFFF;
+      case 'SUB':
+        return (((instr.srcA & 0xF) << 12) | ((instr.srcB & 0xF) << 8) | ((instr.dest & 0xF) << 4) | 0b1101) & 0xFFFF;
+      case 'ALU2':
+        return (((ALU2_TYPE_BITS[instr.subtype] & 0x7) << 12)
+          | ((instr.src & 0xF) << 8)
+          | ((instr.dest & 0xF) << 4)
+          | 0b1110) & 0xFFFF;
+      case 'HLT':
+        return 0x000F;
+      default:
+        throw new Error(`未対応の命令エンコード: ${instr.op}`);
+    }
+  }
+
+  /**
+   * Break a 16-bit word into ISA field segments (from MSB col D to LSB col S).
+   */
+  function getFieldSegments(word, op) {
+    const b = bin16(word);
+    switch (op) {
+      case 'NOP':
+      case 'RET':
+      case 'HLT':
+        return [
+          { bits: b.slice(0, 12), cls: 'bit-zero', name: 'unused' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'JMP_REL':
+      case 'CAL_REL':
+        return [
+          { bits: b.slice(0, 8), cls: 'bit-imm', name: 'OFFSET' },
+          { bits: b.slice(8, 9), cls: 'bit-cond', name: 'C?' },
+          { bits: b.slice(9, 12), cls: 'bit-cond', name: 'COND' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'JMP_ABS':
+      case 'CAL_ABS':
+        return [
+          { bits: b.slice(0, 4), cls: 'bit-reg', name: '$HIGH' },
+          { bits: b.slice(4, 8), cls: 'bit-reg', name: '$LOW' },
+          { bits: b.slice(8, 9), cls: 'bit-cond', name: 'C?' },
+          { bits: b.slice(9, 12), cls: 'bit-cond', name: 'COND' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'MLD_ABS':
+      case 'MST_ABS':
+      case 'LDI':
+      case 'ADI':
+        return [
+          { bits: b.slice(0, 8), cls: 'bit-imm', name: op.startsWith('M') ? 'ADDR' : 'IMM' },
+          { bits: b.slice(8, 12), cls: 'bit-reg', name: op === 'MST_ABS' ? '$SRC' : '$DEST' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'MLD_IDX':
+      case 'MST_IDX':
+        return [
+          { bits: b.slice(0, 4), cls: 'bit-reg', name: '$BASE' },
+          { bits: b.slice(4, 8), cls: 'bit-imm', name: 'OFF' },
+          { bits: b.slice(8, 12), cls: 'bit-reg', name: op === 'MST_IDX' ? '$SRC' : '$DEST' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'PLD':
+      case 'PST':
+        return [
+          { bits: b.slice(0, 4), cls: 'bit-zero', name: 'unused' },
+          { bits: b.slice(4, 8), cls: 'bit-imm', name: 'PORT' },
+          { bits: b.slice(8, 12), cls: 'bit-reg', name: op === 'PST' ? '$SRC' : '$DEST' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'ADD':
+      case 'SUB':
+        return [
+          { bits: b.slice(0, 4), cls: 'bit-reg', name: '$SRC-A' },
+          { bits: b.slice(4, 8), cls: 'bit-reg', name: '$SRC-B' },
+          { bits: b.slice(8, 12), cls: 'bit-reg', name: '$DEST' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      case 'ALU2':
+        return [
+          { bits: b.slice(0, 1), cls: 'bit-zero', name: '0' },
+          { bits: b.slice(1, 4), cls: 'bit-cond', name: 'TYPE' },
+          { bits: b.slice(4, 8), cls: 'bit-reg', name: '$SRC' },
+          { bits: b.slice(8, 12), cls: 'bit-reg', name: '$DEST' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: 'OP' }
+        ];
+      default:
+        return [
+          { bits: b.slice(0, 4), cls: 'bit-zero', name: '15..12' },
+          { bits: b.slice(4, 8), cls: 'bit-zero', name: '11..8' },
+          { bits: b.slice(8, 12), cls: 'bit-zero', name: '7..4' },
+          { bits: b.slice(12, 16), cls: 'bit-op', name: '3..0' }
+        ];
+    }
+  }
+
+  function formatBinaryWord(word, op, sepMode) {
+    const b = bin16(word);
+    if (sepMode === 'none') return b;
+    if (sepMode === 'nibble') {
+      return `${b.slice(0, 4)} ${b.slice(4, 8)} ${b.slice(8, 12)} ${b.slice(12, 16)}`;
+    }
+    return getFieldSegments(word, op).map((s) => s.bits).join(' ');
+  }
+
+  /**
+   * Build binary words, raw Uint8Array, and binary text from an assemble() result.
+   */
+  function buildBinaryExport(asm, opts = {}) {
+    const {
+      endian = 'big',
+      bitSep = 'field',
+      includeComments = true,
+      padEnabled = false,
+      padWords = 256,
+      padFill = 0x0000
+    } = opts;
+
+    const instrCount = asm.instrCount;
+    const clampedPadTarget = Math.max(1, Math.min(65536, Math.floor(Number(padWords) || 1)));
+    const totalWords = padEnabled ? Math.max(instrCount, clampedPadTarget) : instrCount;
+    const padCount = Math.max(0, totalWords - instrCount);
+    const fillWord = padFill & 0xFFFF;
+    const fillOp = fillWord === 0x000F ? 'HLT' : 'NOP';
+    const fillLabel = fillWord === 0x000F ? 'HLT (PADDING)' : 'NOP (PADDING)';
+
+    const words = new Uint16Array(totalWords);
+    const entries = []; // entries for assembled instructions (+ sample padding info)
+
+    for (let pc = 0; pc < instrCount; pc++) {
+      const instr = asm.program.get(pc);
+      const word = instr ? encodeInstruction(instr) : 0x0000;
+      words[pc] = word;
+      entries.push({
+        pc,
+        word,
+        op: instr ? instr.op : 'NOP',
+        text: instr ? instr.text : 'NOP',
+        isPadding: false
+      });
+    }
+    for (let pc = instrCount; pc < totalWords; pc++) {
+      words[pc] = fillWord;
+    }
+
+    // Raw binary bytes (2 bytes per 16-bit instruction)
+    const bytes = new Uint8Array(totalWords * 2);
+    for (let i = 0; i < totalWords; i++) {
+      const w = words[i];
+      if (endian === 'little') {
+        bytes[i * 2] = w & 0xFF;
+        bytes[i * 2 + 1] = (w >>> 8) & 0xFF;
+      } else {
+        bytes[i * 2] = (w >>> 8) & 0xFF;
+        bytes[i * 2 + 1] = w & 0xFF;
+      }
+    }
+
+    // Helper to build binary text (full or truncated preview)
+    const buildText = (maxLines) => {
+      const limit = maxLines ? Math.min(totalWords, maxLines) : totalWords;
+      const lines = new Array(limit);
+      const padWidth = bitSep === 'none' ? 16 : (bitSep === 'nibble' ? 19 : 21);
+      for (let pc = 0; pc < limit; pc++) {
+        const isPad = pc >= instrCount;
+        const op = isPad ? fillOp : entries[pc].op;
+        const text = isPad ? fillLabel : entries[pc].text;
+        const binStr = formatBinaryWord(words[pc], op, bitSep);
+        if (includeComments) {
+          lines[pc] = `${binStr.padEnd(padWidth, ' ')}  ; [0x${hex4(pc)}] ${text}`;
+        } else {
+          lines[pc] = binStr;
+        }
+      }
+      if (maxLines && totalWords > maxLines) {
+        lines.push(`... (プレビュー省略: 残り ${(totalWords - maxLines).toLocaleString()} ワード / ダウンロード時は全 ${totalWords.toLocaleString()} ワード出力)`);
+      }
+      return lines.join('\n');
+    };
+
+    // Helper to build hex byte dump preview for .bin mode
+    const buildHexDump = (maxBytes) => {
+      const totalBytes = bytes.length;
+      if (totalBytes === 0) return '(出力データなし: 命令が0件です)';
+      const limit = maxBytes ? Math.min(totalBytes, maxBytes) : totalBytes;
+      const lines = [];
+      for (let off = 0; off < limit; off += 16) {
+        const end = Math.min(off + 16, limit);
+        const hexParts = [];
+        for (let j = off; j < end; j++) hexParts.push(hex2(bytes[j]));
+        const wordsLabel = `PC 0x${hex4(off >> 1)}..0x${hex4(((end - 1) >> 1))}`;
+        lines.push(`0x${hex4(off)}:  ${hexParts.join(' ').padEnd(47, ' ')}  | ${wordsLabel}`);
+      }
+      if (maxBytes && totalBytes > maxBytes) {
+        lines.push(`... (プレビュー省略: 全 ${totalBytes.toLocaleString()} バイト / ${totalWords.toLocaleString()} ワード)`);
+      }
+      return lines.join('\n');
+    };
+
+    return {
+      words,
+      bytes,
+      entries,
+      instrCount,
+      totalWords,
+      padCount,
+      padWarn: padEnabled && clampedPadTarget < instrCount
+        ? `指定ワード数 (${clampedPadTarget}) が命令数 (${instrCount}) 未満のためパディングされません`
+        : '',
+      fillWord,
+      fillOp,
+      fillLabel,
+      buildText,
+      buildHexDump
+    };
+  }
+
+  /* ========================================================================
      5. SYNTAX HIGHLIGHTING RENDERER
      ======================================================================== */
   function highlightLine(rawLine, labels, macros, hasError) {
@@ -2352,6 +2861,20 @@ CountEnd:
   const errorModalTitle = $('errorModalTitle');
   const errorModalBody = $('errorModalBody');
   const isaModalOverlay = $('isaModalOverlay');
+  const exportModalOverlay = $('exportModalOverlay');
+
+  // Binary export dialog state
+  const exportState = {
+    format: 'bin',       // 'bin' | 'bintxt'
+    endian: 'big',       // 'big' | 'little'
+    bitSep: 'field',     // 'field' | 'nibble' | 'none'
+    includeComments: true,
+    padEnabled: false,
+    padWords: 256,
+    padFill: 0x0000,
+    activeTab: 'output', // 'output' | 'fields'
+    lastExport: null
+  };
 
   const regCells = [];
   const inPortInputs = [];
@@ -3196,6 +3719,7 @@ CountEnd:
       else if (e.key === 'Escape') {
         closeErrorModal();
         isaModalOverlay.classList.remove('open');
+        exportModalOverlay.classList.remove('open');
       }
     });
 
@@ -3295,6 +3819,199 @@ CountEnd:
     $('btnCloseIsaModal').addEventListener('click', () => isaModalOverlay.classList.remove('open'));
     $('btnOkIsaModal').addEventListener('click', () => isaModalOverlay.classList.remove('open'));
     isaModalOverlay.addEventListener('click', (e) => { if (e.target === isaModalOverlay) isaModalOverlay.classList.remove('open'); });
+
+    // Binary Export Dialog
+    const getExportBaseName = () => currentFileName.replace(/\.(asm|s|txt|mof)$/i, '') || 'program';
+    const getExportFileName = () => exportState.format === 'bin'
+      ? `${getExportBaseName()}.bin`
+      : `${getExportBaseName()}_bin.txt`;
+
+    const refreshExportModal = () => {
+      const exp = buildBinaryExport(asmResult, exportState);
+      exportState.lastExport = exp;
+
+      // Toggle format-specific rows
+      $('optBinRow').style.display = exportState.format === 'bin' ? 'flex' : 'none';
+      $('optTxtRow').style.display = exportState.format === 'bintxt' ? 'flex' : 'none';
+
+      // Padding controls enabled state
+      const padCtrl = $('padControls');
+      padCtrl.style.opacity = exportState.padEnabled ? '1' : '0.45';
+      padCtrl.style.pointerEvents = exportState.padEnabled ? 'auto' : 'none';
+
+      // Summary & warnings
+      const padDesc = exp.padCount > 0
+        ? `パディング: +${exp.padCount.toLocaleString()} ワード (0x${hex4(exp.fillWord)})`
+        : 'パディング: なし';
+      $('exportSummaryText').innerHTML =
+        `命令数: <strong>${exp.instrCount.toLocaleString()}</strong> ワード ／ 出力サイズ: <strong>${exp.totalWords.toLocaleString()}</strong> ワード (<strong>${exp.bytes.length.toLocaleString()}</strong> バイト) ／ ${padDesc}`;
+      $('exportWarnText').textContent = exp.padWarn;
+      $('exportFileNameLabel').textContent = `出力ファイル: ${getExportFileName()}`;
+
+      // Copy button label
+      $('btnCopyExport').textContent = exportState.format === 'bin' ? '📋 16進ダンプをコピー' : '📋 2進テキストをコピー';
+      $('btnDownloadExport').disabled = exp.totalWords === 0;
+      $('btnCopyExport').disabled = exp.totalWords === 0;
+
+      // Output preview
+      if (exportState.format === 'bin') {
+        $('exportOutputPreview').textContent = exp.buildHexDump(512);
+      } else {
+        $('exportOutputPreview').textContent = exp.totalWords === 0
+          ? '(出力データなし: 命令が0件です)'
+          : exp.buildText(256);
+      }
+
+      // Bit fields table preview
+      const tbody = $('exportFieldsBody');
+      const maxRows = Math.min(exp.totalWords, 256);
+      let rowsHtml = '';
+      for (let pc = 0; pc < maxRows; pc++) {
+        const isPad = pc >= exp.instrCount;
+        const w = exp.words[pc];
+        const op = isPad ? exp.fillOp : exp.entries[pc].op;
+        const txt = isPad ? exp.fillLabel : exp.entries[pc].text;
+        const segs = getFieldSegments(w, op)
+          .map((s) => `<span class="bit-seg ${s.cls}" title="${s.name}">${s.bits}</span>`)
+          .join('');
+        rowsHtml += `<tr>
+          <td>0x${hex4(pc)}</td>
+          <td>${segs}</td>
+          <td>0x${hex4(w)}</td>
+          <td style="color:${isPad ? 'var(--text-muted)' : 'var(--text-main)'};">${escapeHtml(txt)}</td>
+        </tr>`;
+      }
+      if (exp.totalWords > maxRows) {
+        rowsHtml += `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">... 残り ${(exp.totalWords - maxRows).toLocaleString()} ワード省略</td></tr>`;
+      }
+      if (exp.totalWords === 0) {
+        rowsHtml = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">命令がありません</td></tr>`;
+      }
+      tbody.innerHTML = rowsHtml;
+
+      $('exportOutputPreview').style.display = exportState.activeTab === 'output' ? 'block' : 'none';
+      $('exportFieldsPreview').style.display = exportState.activeTab === 'fields' ? 'block' : 'none';
+    };
+
+    const closeExportModal = () => exportModalOverlay.classList.remove('open');
+
+    $('btnExportBin').addEventListener('click', () => {
+      if (!ensureAssembledValid()) return;
+      refreshExportModal();
+      exportModalOverlay.classList.add('open');
+    });
+    $('btnCloseExportModal').addEventListener('click', closeExportModal);
+    $('btnOkExportModal').addEventListener('click', closeExportModal);
+    exportModalOverlay.addEventListener('click', (e) => { if (e.target === exportModalOverlay) closeExportModal(); });
+
+    $('exportFormatGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-format]');
+      if (!btn) return;
+      exportState.format = btn.dataset.format;
+      for (const b of $('exportFormatGroup').children) b.classList.toggle('active', b === btn);
+      refreshExportModal();
+    });
+
+    $('exportEndianGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-endian]');
+      if (!btn) return;
+      exportState.endian = btn.dataset.endian;
+      for (const b of $('exportEndianGroup').children) b.classList.toggle('active', b === btn);
+      refreshExportModal();
+    });
+
+    $('exportBitSepGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sep]');
+      if (!btn) return;
+      exportState.bitSep = btn.dataset.sep;
+      for (const b of $('exportBitSepGroup').children) b.classList.toggle('active', b === btn);
+      refreshExportModal();
+    });
+
+    $('chkExportComments').addEventListener('change', (e) => {
+      exportState.includeComments = e.target.checked;
+      refreshExportModal();
+    });
+
+    $('chkExportPad').addEventListener('change', (e) => {
+      exportState.padEnabled = e.target.checked;
+      refreshExportModal();
+    });
+
+    $('inputPadWords').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!Number.isNaN(v) && v >= 1) {
+        exportState.padWords = Math.min(65536, v);
+        refreshExportModal();
+      }
+    });
+    $('inputPadWords').addEventListener('blur', (e) => {
+      const v = Math.max(1, Math.min(65536, parseInt(e.target.value, 10) || 256));
+      exportState.padWords = v;
+      e.target.value = String(v);
+      refreshExportModal();
+    });
+
+    $('padControls').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pad-preset]');
+      if (!btn) return;
+      const v = Number(btn.dataset.padPreset);
+      exportState.padWords = v;
+      $('inputPadWords').value = String(v);
+      refreshExportModal();
+    });
+
+    $('selectPadFill').addEventListener('change', (e) => {
+      exportState.padFill = parseInt(e.target.value, 16) & 0xFFFF;
+      refreshExportModal();
+    });
+
+    $('exportTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tab]');
+      if (!btn) return;
+      exportState.activeTab = btn.dataset.tab;
+      for (const b of $('exportTabs').children) b.classList.toggle('active', b === btn);
+      refreshExportModal();
+    });
+
+    $('btnCopyExport').addEventListener('click', async () => {
+      const exp = exportState.lastExport;
+      if (!exp || exp.totalWords === 0) return;
+      const textToCopy = exportState.format === 'bin' ? exp.buildHexDump() : exp.buildText();
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textToCopy;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const btn = $('btnCopyExport');
+      const prev = btn.textContent;
+      btn.textContent = '✓ コピーしました';
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    });
+
+    $('btnDownloadExport').addEventListener('click', () => {
+      const exp = exportState.lastExport;
+      if (!exp || exp.totalWords === 0) return;
+      let blob;
+      if (exportState.format === 'bin') {
+        blob = new Blob([exp.bytes], { type: 'application/octet-stream' });
+      } else {
+        blob = new Blob([exp.buildText() + '\n'], { type: 'text/plain;charset=utf-8' });
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getExportFileName();
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
   }
 
   /* ========================================================================
@@ -3310,7 +4027,7 @@ CountEnd:
   updateCursorStatus();
 
   // Expose internal API for automated testing/debugging if needed
-  window.__MOF_ST8C__ = { assemble, MofSt8cCpu, cpu };
+  window.__MOF_ST8C__ = { assemble, MofSt8cCpu, cpu, encodeInstruction, buildBinaryExport };
 })();
 </script>
 </body>
