@@ -472,7 +472,7 @@ select:focus, input:focus {
 
 .left-pane {
   flex: 1 1 48%;
-  min-width: 340px;
+  min-width: 300px;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border);
@@ -482,7 +482,7 @@ select:focus, input:focus {
 
 .right-pane {
   flex: 1 1 52%;
-  min-width: 420px;
+  min-width: 360px;
   display: flex;
   flex-direction: column;
   background: var(--bg-app);
@@ -490,6 +490,257 @@ select:focus, input:focus {
   padding: 8px;
   gap: 8px;
   min-height: 0;
+}
+
+.workspace.display-open .left-pane {
+  flex: 1 1 35%;
+}
+.workspace.display-open .right-pane {
+  flex: 1 1 41%;
+}
+@media (max-width: 1460px) {
+  .workspace.display-open .mem-stack-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 1320px) {
+  .workspace.display-open .io-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.module-pane {
+  flex: 0 0 316px;
+  min-width: 280px;
+  display: none;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--bg-app);
+  overflow-y: auto;
+  min-height: 0;
+}
+.workspace.display-open .module-pane {
+  display: flex;
+}
+@media (max-width: 1020px) {
+  .workspace.display-open {
+    flex-wrap: wrap;
+    overflow-y: auto;
+  }
+  .workspace.display-open .module-pane {
+    flex: 1 1 100%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
+button.toggle-active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.toggle-active:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Display Module Styles */
+.display-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+.display-pins-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.pin-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.pin-chip.pulse {
+  border-color: var(--accent);
+  background: var(--bg-cell-changed);
+}
+.pin-chip-hdr {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.pin-chip-val {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.display-screen-frame {
+  background: #09090b;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  position: relative;
+}
+.display-canvas-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 280px;
+}
+#displayCanvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: crosshair;
+}
+#displayGridOverlay {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  display: none;
+}
+.display-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  flex-wrap: wrap;
+}
+.palette-strip-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.palette-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.swatch-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 2px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+.swatch-mini:hover {
+  border-color: var(--accent);
+}
+.swatch-color {
+  width: 100%;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+}
+
+/* Display Settings Modal */
+.modal.display-settings-modal {
+  max-width: 680px;
+}
+.dset-section {
+  background: var(--bg-cell);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.dset-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dset-pins-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .dset-pins-grid { grid-template-columns: 1fr; }
+}
+.dset-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dset-field label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.palette-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .palette-editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pal-edit-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.pal-edit-idx {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 22px;
+}
+.pal-edit-picker {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input[type="text"].pal-edit-hex {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 11px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  text-transform: uppercase;
 }
 
 /* Pane Headers */
@@ -1307,8 +1558,10 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
         <option value="counter">1. I/O加算 &amp; 出力ポートデモ</option>
         <option value="fibonacci">2. フィボナッチ数列 (メモリ格納)</option>
         <option value="subroutine">3. サブルーチン (CAL/RET) &amp; シフト演算</option>
+        <option value="display">4. 16色カラーディスプレイ描画デモ</option>
       </select>
       <div class="divider-v"></div>
+      <button id="btnToggleDisplay" class="toggle-active" title="16色カラーディスプレイモジュールの表示切替">📺 ディスプレイ</button>
       <button id="btnIsaRef" title="MOF-ST8C 命令セットリファレンス">📖 ISAリファレンス</button>
       <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);">
         テーマ:
@@ -1351,7 +1604,7 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
   </section>
 
   <!-- MAIN WORKSPACE -->
-  <main class="workspace">
+  <main class="workspace display-open" id="workspace">
     <!-- LEFT: CODE EDITOR -->
     <section class="left-pane">
       <div class="pane-header">
@@ -1490,6 +1743,60 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
         </div>
       </div>
     </section>
+
+    <!-- MODULE PANE: 16-COLOR DISPLAY -->
+    <aside class="module-pane" id="displayPane" aria-label="16色カラーディスプレイモジュール">
+      <div class="pane-header">
+        <span>📺 16色ディスプレイ</span>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button id="btnDisplaySettings" style="padding:2px 7px;font-size:11px;" title="ポート接続・解像度・カラーパレット設定">⚙ 設定</button>
+          <button id="btnDisplayClear" style="padding:2px 7px;font-size:11px;" title="画面を色0x0でクリア">🗑 クリア</button>
+          <button id="btnDisplayHide" style="padding:2px 6px;font-size:11px;" title="ディスプレイパネルを閉じる">✕</button>
+        </div>
+      </div>
+      <div class="display-body">
+        <div class="display-pins-bar">
+          <div class="pin-chip" id="pinChipX" title="X座標入力ピン (0〜255)">
+            <span class="pin-chip-hdr" id="pinLabelX">X ← OUT 0x0</span>
+            <span class="pin-chip-val" id="pinValX">00</span>
+          </div>
+          <div class="pin-chip" id="pinChipY" title="Y座標入力ピン (0〜255)">
+            <span class="pin-chip-hdr" id="pinLabelY">Y ← OUT 0x1</span>
+            <span class="pin-chip-val" id="pinValY">00</span>
+          </div>
+          <div class="pin-chip" id="pinChipC" title="色コード入力ピン (下位4bit=色 / MSB=1で全体フィル / 書込パルスで描画)">
+            <span class="pin-chip-hdr" id="pinLabelC">C ← OUT 0x2</span>
+            <span class="pin-chip-val" id="pinValC">00</span>
+          </div>
+        </div>
+
+        <div class="display-screen-frame">
+          <div class="display-canvas-wrap" id="displayCanvasWrap">
+            <canvas id="displayCanvas" width="32" height="32"></canvas>
+            <div id="displayGridOverlay"></div>
+          </div>
+        </div>
+
+        <div class="display-meta-row">
+          <span id="displaySizeInfo">32×32</span>
+          <span id="displayHoverInfo">Hover: ---</span>
+        </div>
+
+        <div class="display-meta-row">
+          <span id="displayLastAction">待機中 (色ピン書込パルス待機)</span>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
+            <input type="checkbox" id="chkDisplayGrid" style="accent-color:var(--accent);margin:0;">
+            グリッド
+          </label>
+        </div>
+
+        <div class="palette-strip-label">
+          <span>カラーパレット (0x0〜0xF)</span>
+          <span style="font-size:10px;">クリックで編集</span>
+        </div>
+        <div class="palette-strip" id="displayPaletteStrip"></div>
+      </div>
+    </aside>
   </main>
 </div>
 
@@ -1656,6 +1963,84 @@ input[type="text"].port-input.invalid { border-color: var(--danger); background:
   </div>
 </div>
 
+<!-- DISPLAY SETTINGS MODAL -->
+<div class="modal-overlay" id="displaySettingsOverlay">
+  <div class="modal display-settings-modal" role="dialog" aria-modal="true" aria-labelledby="displaySettingsTitle">
+    <div class="modal-header">
+      <span id="displaySettingsTitle">⚙ 16色カラーディスプレイ設定</span>
+      <button id="btnCloseDisplaySettings" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Port Mapping -->
+      <div class="dset-section">
+        <div class="dset-section-title">
+          <span>入力ピン ↔ プロセッサ出力ポート接続</span>
+          <span class="export-warn" id="dsetPortWarn"></span>
+        </div>
+        <div class="dset-pins-grid">
+          <div class="dset-field">
+            <label for="selDispPortX">X座標ピン (0〜255)</label>
+            <select id="selDispPortX"></select>
+          </div>
+          <div class="dset-field">
+            <label for="selDispPortY">Y座標ピン (0〜255)</label>
+            <select id="selDispPortY"></select>
+          </div>
+          <div class="dset-field">
+            <label for="selDispPortC">色コードピン (下位4bit / MSB=フィル)</label>
+            <select id="selDispPortC"></select>
+          </div>
+        </div>
+        <p style="margin:7px 0 0;font-size:11px;color:var(--text-muted);">
+          ※ 色コードピンに対応する出力ポートへ <code>PST</code> で書き込まれた瞬間のパルス信号をキャッチして描画します。書き込み値の最上位ビット (bit 7 = <code>0x80</code>) が <code>1</code> の場合は画面全体をその色コードでフィルします。
+        </p>
+      </div>
+
+      <!-- Display Resolution -->
+      <div class="dset-section">
+        <div class="dset-section-title">
+          <span>ディスプレイサイズ (1〜256 px)</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="preset-btn" data-dsize="16">16×16</button>
+            <button type="button" class="preset-btn" data-dsize="32">32×32</button>
+            <button type="button" class="preset-btn" data-dsize="64">64×64</button>
+            <button type="button" class="preset-btn" data-dsize="128">128×128</button>
+            <button type="button" class="preset-btn" data-dsize="256">256×256</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            幅 (W):
+            <input type="number" id="inputDispWidth" min="1" max="256" value="32" class="mono" style="width:72px;text-align:right;">
+          </label>
+          <span style="color:var(--text-muted);">×</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            高さ (H):
+            <input type="number" id="inputDispHeight" min="1" max="256" value="32" class="mono" style="width:72px;text-align:right;">
+          </label>
+          <span style="font-size:11px;color:var(--text-muted);">(座標範囲: X=0〜W-1, Y=0〜H-1)</span>
+        </div>
+      </div>
+
+      <!-- 16-Color Palette -->
+      <div class="dset-section" style="margin-bottom:0;">
+        <div class="dset-section-title">
+          <span>16色カラーパレット (色コード 0x0〜0xF)</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="preset-btn" data-pal-preset="vga16">VGA 16色</button>
+            <button type="button" class="preset-btn" data-pal-preset="pico8">PICO-8</button>
+            <button type="button" class="preset-btn" data-pal-preset="grayscale">グレースケール</button>
+          </div>
+        </div>
+        <div class="palette-editor-grid" id="paletteEditorGrid"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnOkDisplaySettings" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   'use strict';
@@ -1781,6 +2166,42 @@ SkipInc:
         JMP CountLoop
 CountEnd:
         RET
+`,
+    display: `; ============================================
+; MOF-ST8C サンプル4: 16色カラーディスプレイ描画デモ
+; デフォルト設定: X=OUT 0x0, Y=OUT 0x1, COLOR=OUT 0x2 (32x32)
+; 最速実行モードで動かすと一瞬で描画されます！
+; ============================================
+#define PORT_X   0x0
+#define PORT_Y   0x1
+#define PORT_C   0x2
+#define SIZE     32
+
+        ; 1. 最上位ビット(0x80)を立てて画面全体を色 0x1 でフィル
+        LDI 0x81, R1
+        PST PORT_C, R1
+
+        ; 2. 32x32 の領域に (X + Y) & 0x0F の16色グラデーションを描画
+        LDI 0x0F, R5        ; 下位4bitマスク
+        LDI SIZE, R6        ; 終了サイズ = 32
+        LDI 0, R2           ; Y = 0
+RowLoop:
+        PST PORT_Y, R2      ; Y座標ピンへ出力
+        LDI 0, R1           ; X = 0
+ColLoop:
+        PST PORT_X, R1      ; X座標ピンへ出力
+        ADD R1, R2, R3      ; R3 = X + Y
+        AND R5, R3          ; R3 = (X + Y) & 0x0F (色コード 0〜15)
+        PST PORT_C, R3      ; 色コード書き込みパルスで描画！
+        ADI 1, R1           ; X++
+        SUB R1, R6, R0      ; X == SIZE ? (R0書き込みでフラグのみ更新)
+        JMP ColLoop, NZ
+
+        ADI 1, R2           ; Y++
+        SUB R2, R6, R0      ; Y == SIZE ?
+        JMP RowLoop, NZ
+
+        HLT
 `
   };
 
@@ -2231,6 +2652,7 @@ CountEnd:
       this.callStack = new Uint16Array(256);
       this.inPorts = new Uint8Array(16);
       this.outPorts = new Uint8Array(16);
+      this.onOutPortWrite = null;
       this.resetProcessor();
     }
 
@@ -2407,8 +2829,12 @@ CountEnd:
         }
 
         case 'PST': {
-          this.outPorts[instr.port] = this.regs[instr.reg];
+          const val = this.regs[instr.reg];
+          this.outPorts[instr.port] = val;
           this.lastOutPort = instr.port;
+          if (this.onOutPortWrite) {
+            this.onOutPortWrite(instr.port, val, this.outPorts);
+          }
           this.pc = (this.pc + 1) & 0xFFFF;
           return 'ok';
         }
@@ -2746,6 +3172,150 @@ CountEnd:
   }
 
   /* ========================================================================
+     4C. 16-COLOR DISPLAY MODULE DEVICE
+     ======================================================================== */
+  const DISPLAY_PALETTE_PRESETS = {
+    vga16: [
+      '#000000', '#0000AA', '#00AA00', '#00AAAA',
+      '#AA0000', '#AA00AA', '#AA5500', '#AAAAAA',
+      '#555555', '#5555FF', '#55FF55', '#55FFFF',
+      '#FF5555', '#FF55FF', '#FFFF55', '#FFFFFF'
+    ],
+    pico8: [
+      '#000000', '#1D2B53', '#7E2553', '#008751',
+      '#AB5236', '#5F574F', '#C2C3C7', '#FFF1E8',
+      '#FF004D', '#FFA300', '#FFEC27', '#00E436',
+      '#29ADFF', '#83769C', '#FF77A8', '#FFCCAA'
+    ],
+    grayscale: [
+      '#000000', '#111111', '#222222', '#333333',
+      '#444444', '#555555', '#666666', '#777777',
+      '#888888', '#999999', '#AAAAAA', '#BBBBBB',
+      '#CCCCCC', '#DDDDDD', '#EEEEEE', '#FFFFFF'
+    ]
+  };
+
+  function hexColorToAbgr32(hex) {
+    const m = /^#?([0-9a-fA-F]{6})$/.exec(hex);
+    if (!m) return 0xFF000000;
+    const n = parseInt(m[1], 16);
+    const r = (n >>> 16) & 0xFF;
+    const g = (n >>> 8) & 0xFF;
+    const b = n & 0xFF;
+    return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
+
+  class ColorDisplayDevice {
+    constructor() {
+      this.width = 32;
+      this.height = 32;
+      this.portX = 0;      // 0..15 or -1 (disconnected)
+      this.portY = 1;      // 0..15 or -1
+      this.portColor = 2;  // 0..15 or -1
+      this.palette = [...DISPLAY_PALETTE_PRESETS.vga16];
+      this.paletteAbgr = new Uint32Array(16);
+      this.rebuildPaletteLut();
+      this.pixels = new Uint8Array(256 * 256);
+      this.dirty = true;
+      this.pulseCount = 0;
+      this.lastAction = '待機中 (色ピン書込パルス待機)';
+      this.lastPulseColor = 0;
+    }
+
+    rebuildPaletteLut() {
+      for (let i = 0; i < 16; i++) {
+        this.paletteAbgr[i] = hexColorToAbgr32(this.palette[i]);
+      }
+    }
+
+    setSize(w, h) {
+      this.width = Math.max(1, Math.min(256, Math.floor(Number(w) || 1)));
+      this.height = Math.max(1, Math.min(256, Math.floor(Number(h) || 1)));
+      this.dirty = true;
+    }
+
+    setPorts(px, py, pc) {
+      const clampPort = (p) => {
+        const n = Number(p);
+        return Number.isInteger(n) && n >= 0 && n <= 15 ? n : -1;
+      };
+      this.portX = clampPort(px);
+      this.portY = clampPort(py);
+      this.portColor = clampPort(pc);
+    }
+
+    setPaletteColor(idx, hex) {
+      if (idx < 0 || idx > 15) return false;
+      const norm = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toUpperCase() : null;
+      if (!norm) return false;
+      this.palette[idx] = norm;
+      this.paletteAbgr[idx] = hexColorToAbgr32(norm);
+      this.dirty = true;
+      return true;
+    }
+
+    setPalette(arr) {
+      if (!Array.isArray(arr) || arr.length !== 16) return;
+      for (let i = 0; i < 16; i++) {
+        if (/^#[0-9a-fA-F]{6}$/.test(arr[i])) {
+          this.palette[i] = arr[i].toUpperCase();
+        }
+      }
+      this.rebuildPaletteLut();
+      this.dirty = true;
+    }
+
+    clear(colorIdx = 0) {
+      this.pixels.fill(colorIdx & 0x0F);
+      this.pulseCount = 0;
+      this.lastAction = '画面クリア済み';
+      this.dirty = true;
+    }
+
+    getPixel(x, y) {
+      if (x < 0 || x >= 256 || y < 0 || y >= 256) return 0;
+      return this.pixels[(y << 8) | x];
+    }
+
+    /**
+     * Catch output port write pulse. Draws pixel or fills screen when port === portColor.
+     */
+    onOutPortWrite(port, value, outPorts) {
+      if (this.portColor < 0 || port !== this.portColor) return null;
+      const v = value & 0xFF;
+      const colorIdx = v & 0x0F;
+      this.pulseCount++;
+      this.lastPulseColor = v;
+
+      if ((v & 0x80) !== 0) {
+        // MSB=1: Fill entire screen with colorIdx
+        if (this.width === 256 && this.height === 256) {
+          this.pixels.fill(colorIdx);
+        } else {
+          for (let y = 0; y < this.height; y++) {
+            const row = y << 8;
+            this.pixels.fill(colorIdx, row, row + this.width);
+          }
+        }
+        this.lastAction = `FILL 0x${colorIdx.toString(16).toUpperCase()} (MSB=1)`;
+        this.dirty = true;
+        return 'fill';
+      }
+
+      const x = this.portX >= 0 ? (outPorts[this.portX] & 0xFF) : 0;
+      const y = this.portY >= 0 ? (outPorts[this.portY] & 0xFF) : 0;
+      if (x < this.width && y < this.height) {
+        this.pixels[(y << 8) | x] = colorIdx;
+        this.lastAction = `PX (0x${hex2(x)}, 0x${hex2(y)}) = 0x${colorIdx.toString(16).toUpperCase()}`;
+        this.dirty = true;
+        return 'pixel';
+      }
+      this.lastAction = `範囲外 (0x${hex2(x)}, 0x${hex2(y)})`;
+      return 'oob';
+    }
+  }
+
+  /* ========================================================================
      5. SYNTAX HIGHLIGHTING RENDERER
      ======================================================================== */
   function highlightLine(rawLine, labels, macros, hasError) {
@@ -2808,6 +3378,8 @@ CountEnd:
      6. APPLICATION STATE & DOM REFERENCES
      ======================================================================== */
   const cpu = new MofSt8cCpu();
+  const display = new ColorDisplayDevice();
+  cpu.onOutPortWrite = (port, val, outPorts) => display.onOutPortWrite(port, val, outPorts);
   let asmResult = assemble('');
   let runState = 'ready'; // 'ready' | 'running' | 'paused' | 'halted' | 'error'
   let rafId = null;
@@ -2862,6 +3434,13 @@ CountEnd:
   const errorModalBody = $('errorModalBody');
   const isaModalOverlay = $('isaModalOverlay');
   const exportModalOverlay = $('exportModalOverlay');
+  const displaySettingsOverlay = $('displaySettingsOverlay');
+  const workspaceEl = $('workspace');
+  const displayCanvas = $('displayCanvas');
+  const displayCtx = displayCanvas.getContext('2d', { alpha: false });
+  let displayImageData = null;
+  let displayImgU32 = null;
+  let displayShowGrid = false;
 
   // Binary export dialog state
   const exportState = {
@@ -3142,6 +3721,191 @@ CountEnd:
     }
 
     updatePcHighlightOnly();
+    renderDisplay();
+  }
+
+  /* ========================================================================
+     8B. 16-COLOR DISPLAY RENDERER & SETTINGS SYNC
+     ======================================================================== */
+  const DISPLAY_CFG_KEY = 'mof_st8c_display_cfg';
+
+  function loadDisplaySettings() {
+    try {
+      const raw = localStorage.getItem(DISPLAY_CFG_KEY);
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.width && cfg.height) display.setSize(cfg.width, cfg.height);
+      if ('portX' in cfg && 'portY' in cfg && 'portColor' in cfg) {
+        display.setPorts(cfg.portX, cfg.portY, cfg.portColor);
+      }
+      if (Array.isArray(cfg.palette) && cfg.palette.length === 16) {
+        display.setPalette(cfg.palette);
+      }
+      if (typeof cfg.open === 'boolean') {
+        workspaceEl.classList.toggle('display-open', cfg.open);
+        $('btnToggleDisplay').classList.toggle('toggle-active', cfg.open);
+      }
+    } catch { /* ignore invalid saved settings */ }
+  }
+
+  function saveDisplaySettings() {
+    try {
+      localStorage.setItem(DISPLAY_CFG_KEY, JSON.stringify({
+        width: display.width,
+        height: display.height,
+        portX: display.portX,
+        portY: display.portY,
+        portColor: display.portColor,
+        palette: display.palette,
+        open: workspaceEl.classList.contains('display-open')
+      }));
+    } catch { /* ignore storage errors */ }
+  }
+
+  function buildDisplayDOM() {
+    // Populate port dropdowns (0x0..0xF + disconnected)
+    const portSelectIds = ['selDispPortX', 'selDispPortY', 'selDispPortC'];
+    for (const id of portSelectIds) {
+      const sel = $(id);
+      let opts = '<option value="-1">未接続 (OFF)</option>';
+      for (let p = 0; p < 16; p++) {
+        opts += `<option value="${p}">出力ポート 0x${p.toString(16).toUpperCase()}</option>`;
+      }
+      sel.innerHTML = opts;
+    }
+
+    // Build 16-color palette editor cells in settings modal
+    const palGrid = $('paletteEditorGrid');
+    palGrid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const hexId = i.toString(16).toUpperCase();
+      const cell = document.createElement('div');
+      cell.className = 'pal-edit-cell';
+      cell.innerHTML = `
+        <span class="pal-edit-idx">0x${hexId}</span>
+        <input type="color" class="pal-edit-picker" data-pal-idx="${i}" value="${display.palette[i]}" aria-label="色コード 0x${hexId} カラーピッカー">
+        <input type="text" class="pal-edit-hex" data-pal-hex="${i}" maxlength="7" value="${display.palette[i]}" aria-label="色コード 0x${hexId} HEX">
+      `;
+      palGrid.appendChild(cell);
+    }
+
+    // Build compact palette swatch strip in display pane
+    const strip = $('displayPaletteStrip');
+    strip.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const hexId = i.toString(16).toUpperCase();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-mini';
+      btn.dataset.swatchIdx = String(i);
+      btn.title = `色コード 0x${hexId}: ${display.palette[i]} (クリックで設定を開く)`;
+      btn.innerHTML = `<span class="swatch-color" style="background:${display.palette[i]}"></span><span>0x${hexId}</span>`;
+      strip.appendChild(btn);
+    }
+
+    syncDisplaySettingsUI();
+  }
+
+  function syncDisplaySettingsUI() {
+    $('selDispPortX').value = String(display.portX);
+    $('selDispPortY').value = String(display.portY);
+    $('selDispPortC').value = String(display.portColor);
+    $('inputDispWidth').value = String(display.width);
+    $('inputDispHeight').value = String(display.height);
+
+    // Duplicate port warning check
+    const activePorts = [display.portX, display.portY, display.portColor].filter((p) => p >= 0);
+    const hasDup = new Set(activePorts).size !== activePorts.length;
+    $('dsetPortWarn').textContent = hasDup ? '⚠ 複数のピンに同じポート番号が割り当てられています' : '';
+
+    // Sync palette pickers, hex inputs, and swatches
+    for (let i = 0; i < 16; i++) {
+      const col = display.palette[i];
+      const picker = $('paletteEditorGrid').querySelector(`[data-pal-idx="${i}"]`);
+      const hexInp = $('paletteEditorGrid').querySelector(`[data-pal-hex="${i}"]`);
+      if (picker && picker.value.toUpperCase() !== col) picker.value = col;
+      if (hexInp && document.activeElement !== hexInp) hexInp.value = col;
+      const swatch = $('displayPaletteStrip').querySelector(`[data-swatch-idx="${i}"]`);
+      if (swatch) {
+        swatch.title = `色コード 0x${i.toString(16).toUpperCase()}: ${col} (クリックで設定を開く)`;
+        swatch.querySelector('.swatch-color').style.background = col;
+      }
+    }
+
+    // Update pin labels
+    const fmtPort = (p) => (p >= 0 ? `OUT 0x${p.toString(16).toUpperCase()}` : 'OFF');
+    $('pinLabelX').textContent = `X ← ${fmtPort(display.portX)}`;
+    $('pinLabelY').textContent = `Y ← ${fmtPort(display.portY)}`;
+    $('pinLabelC').textContent = `C ← ${fmtPort(display.portColor)}`;
+    $('displaySizeInfo').textContent = `${display.width}×${display.height}`;
+
+    updateDisplayCanvasSizing();
+  }
+
+  function updateDisplayCanvasSizing() {
+    const maxW = 268;
+    const maxH = 268;
+    const scale = Math.min(maxW / display.width, maxH / display.height);
+    const cssW = Math.max(16, Math.round(display.width * scale));
+    const cssH = Math.max(16, Math.round(display.height * scale));
+    displayCanvas.style.width = `${cssW}px`;
+    displayCanvas.style.height = `${cssH}px`;
+
+    const gridEl = $('displayGridOverlay');
+    if (displayShowGrid && display.width <= 64 && display.height <= 64) {
+      gridEl.style.display = 'block';
+      gridEl.style.backgroundSize = `${cssW / display.width}px ${cssH / display.height}px`;
+      gridEl.style.backgroundImage =
+        'linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), ' +
+        'linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)';
+    } else {
+      gridEl.style.display = 'none';
+    }
+  }
+
+  function renderDisplay() {
+    // Update pin live values
+    const vx = display.portX >= 0 ? hex2(cpu.outPorts[display.portX]) : '--';
+    const vy = display.portY >= 0 ? hex2(cpu.outPorts[display.portY]) : '--';
+    const vc = display.portColor >= 0 ? hex2(cpu.outPorts[display.portColor]) : '--';
+    $('pinValX').textContent = vx;
+    $('pinValY').textContent = vy;
+    $('pinValC').textContent = vc;
+
+    $('pinChipX').classList.toggle('pulse', display.portX >= 0 && cpu.lastOutPort === display.portX);
+    $('pinChipY').classList.toggle('pulse', display.portY >= 0 && cpu.lastOutPort === display.portY);
+    $('pinChipC').classList.toggle('pulse', display.portColor >= 0 && cpu.lastOutPort === display.portColor);
+    $('displayLastAction').textContent = display.lastAction;
+
+    // Resize internal canvas buffer if needed
+    if (displayCanvas.width !== display.width || displayCanvas.height !== display.height) {
+      displayCanvas.width = display.width;
+      displayCanvas.height = display.height;
+      displayImageData = displayCtx.createImageData(display.width, display.height);
+      displayImgU32 = new Uint32Array(displayImageData.data.buffer);
+      display.dirty = true;
+      updateDisplayCanvasSizing();
+    } else if (!displayImageData) {
+      displayImageData = displayCtx.createImageData(display.width, display.height);
+      displayImgU32 = new Uint32Array(displayImageData.data.buffer);
+      display.dirty = true;
+    }
+
+    if (!display.dirty) return;
+    display.dirty = false;
+
+    const w = display.width;
+    const h = display.height;
+    const lut = display.paletteAbgr;
+    const pix = display.pixels;
+    let dst = 0;
+    for (let y = 0; y < h; y++) {
+      const row = y << 8;
+      for (let x = 0; x < w; x++) {
+        displayImgU32[dst++] = lut[pix[row | x] & 0x0F];
+      }
+    }
+    displayCtx.putImageData(displayImageData, 0, 0);
   }
 
   function setRunState(newState, labelOverride) {
@@ -3320,6 +4084,7 @@ CountEnd:
   function resetProcessor() {
     stopAnimationLoop();
     cpu.resetProcessor();
+    display.clear(0);
     setRunState('ready');
     renderMonitors();
   }
@@ -3720,6 +4485,7 @@ CountEnd:
         closeErrorModal();
         isaModalOverlay.classList.remove('open');
         exportModalOverlay.classList.remove('open');
+        displaySettingsOverlay.classList.remove('open');
       }
     });
 
@@ -3786,6 +4552,11 @@ CountEnd:
       resetProcessor();
       editorTextarea.value = SAMPLES[key];
       currentFileName = `mof_st8c_${key}.asm`;
+      if (key === 'display') {
+        workspaceEl.classList.add('display-open');
+        $('btnToggleDisplay').classList.add('toggle-active');
+        saveDisplaySettings();
+      }
       asmResult = assemble(editorTextarea.value);
       renderEditor();
       renderMonitors();
@@ -4012,12 +4783,159 @@ CountEnd:
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     });
+
+    // 16-Color Display Module & Settings Dialog
+    const setDisplayOpen = (open) => {
+      workspaceEl.classList.toggle('display-open', open);
+      $('btnToggleDisplay').classList.toggle('toggle-active', open);
+      saveDisplaySettings();
+      if (open) {
+        updateDisplayCanvasSizing();
+        renderDisplay();
+      }
+    };
+
+    $('btnToggleDisplay').addEventListener('click', () => {
+      setDisplayOpen(!workspaceEl.classList.contains('display-open'));
+    });
+    $('btnDisplayHide').addEventListener('click', () => setDisplayOpen(false));
+    $('btnDisplayClear').addEventListener('click', () => {
+      display.clear(0);
+      renderDisplay();
+    });
+
+    const openDisplaySettings = () => {
+      syncDisplaySettingsUI();
+      displaySettingsOverlay.classList.add('open');
+    };
+    const closeDisplaySettings = () => displaySettingsOverlay.classList.remove('open');
+
+    $('btnDisplaySettings').addEventListener('click', openDisplaySettings);
+    $('btnCloseDisplaySettings').addEventListener('click', closeDisplaySettings);
+    $('btnOkDisplaySettings').addEventListener('click', closeDisplaySettings);
+    displaySettingsOverlay.addEventListener('click', (e) => {
+      if (e.target === displaySettingsOverlay) closeDisplaySettings();
+    });
+
+    $('displayPaletteStrip').addEventListener('click', (e) => {
+      if (e.target.closest('.swatch-mini')) openDisplaySettings();
+    });
+
+    $('chkDisplayGrid').addEventListener('change', (e) => {
+      displayShowGrid = e.target.checked;
+      updateDisplayCanvasSizing();
+    });
+
+    // Canvas hover coordinate & color inspector
+    displayCanvas.addEventListener('mousemove', (e) => {
+      const rect = displayCanvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const x = Math.min(display.width - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * display.width)));
+      const y = Math.min(display.height - 1, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * display.height)));
+      const c = display.getPixel(x, y);
+      $('displayHoverInfo').textContent = `(${hex2(x)},${hex2(y)}) C:0x${c.toString(16).toUpperCase()}`;
+    });
+    displayCanvas.addEventListener('mouseleave', () => {
+      $('displayHoverInfo').textContent = 'Hover: ---';
+    });
+
+    // Port mapping selects
+    const handlePortChange = () => {
+      display.setPorts(
+        Number($('selDispPortX').value),
+        Number($('selDispPortY').value),
+        Number($('selDispPortC').value)
+      );
+      syncDisplaySettingsUI();
+      saveDisplaySettings();
+      renderDisplay();
+    };
+    $('selDispPortX').addEventListener('change', handlePortChange);
+    $('selDispPortY').addEventListener('change', handlePortChange);
+    $('selDispPortC').addEventListener('change', handlePortChange);
+
+    // Resolution inputs & presets
+    const handleSizeChange = (clampInput) => {
+      const wRaw = parseInt($('inputDispWidth').value, 10);
+      const hRaw = parseInt($('inputDispHeight').value, 10);
+      if (!Number.isNaN(wRaw) && !Number.isNaN(hRaw)) {
+        display.setSize(wRaw, hRaw);
+        if (clampInput) {
+          $('inputDispWidth').value = String(display.width);
+          $('inputDispHeight').value = String(display.height);
+        }
+        syncDisplaySettingsUI();
+        saveDisplaySettings();
+        renderDisplay();
+      }
+    };
+    $('inputDispWidth').addEventListener('input', () => handleSizeChange(false));
+    $('inputDispHeight').addEventListener('input', () => handleSizeChange(false));
+    $('inputDispWidth').addEventListener('blur', () => handleSizeChange(true));
+    $('inputDispHeight').addEventListener('blur', () => handleSizeChange(true));
+
+    displaySettingsOverlay.addEventListener('click', (e) => {
+      const sizeBtn = e.target.closest('[data-dsize]');
+      if (sizeBtn) {
+        const s = Number(sizeBtn.dataset.dsize);
+        display.setSize(s, s);
+        syncDisplaySettingsUI();
+        saveDisplaySettings();
+        renderDisplay();
+        return;
+      }
+      const palBtn = e.target.closest('[data-pal-preset]');
+      if (palBtn) {
+        const preset = DISPLAY_PALETTE_PRESETS[palBtn.dataset.palPreset];
+        if (preset) {
+          display.setPalette(preset);
+          syncDisplaySettingsUI();
+          saveDisplaySettings();
+          renderDisplay();
+        }
+      }
+    });
+
+    // Individual palette color pickers & hex inputs
+    $('paletteEditorGrid').addEventListener('input', (e) => {
+      const picker = e.target.closest('[data-pal-idx]');
+      if (picker) {
+        const idx = Number(picker.dataset.palIdx);
+        if (display.setPaletteColor(idx, picker.value)) {
+          syncDisplaySettingsUI();
+          saveDisplaySettings();
+          renderDisplay();
+        }
+        return;
+      }
+      const hexInp = e.target.closest('[data-pal-hex]');
+      if (hexInp) {
+        const idx = Number(hexInp.dataset.palHex);
+        let val = hexInp.value.trim();
+        if (/^[0-9a-fA-F]{6}$/.test(val)) val = '#' + val;
+        if (display.setPaletteColor(idx, val)) {
+          hexInp.classList.remove('invalid');
+          syncDisplaySettingsUI();
+          saveDisplaySettings();
+          renderDisplay();
+        }
+      }
+    });
+    $('paletteEditorGrid').addEventListener('blur', (e) => {
+      const hexInp = e.target.closest('[data-pal-hex]');
+      if (hexInp) {
+        const idx = Number(hexInp.dataset.palHex);
+        hexInp.value = display.palette[idx];
+      }
+    }, true);
   }
 
   /* ========================================================================
      14. BOOTSTRAP & EXPOSE TEST HOOKS
      ======================================================================== */
   buildMonitorDOM();
+  loadDisplaySettings();
+  buildDisplayDOM();
   wireEvents();
   setClockHz(10);
   editorTextarea.value = SAMPLES.fibonacci;
@@ -4027,7 +4945,11 @@ CountEnd:
   updateCursorStatus();
 
   // Expose internal API for automated testing/debugging if needed
-  window.__MOF_ST8C__ = { assemble, MofSt8cCpu, cpu, encodeInstruction, buildBinaryExport };
+  window.__MOF_ST8C__ = {
+    assemble, MofSt8cCpu, cpu,
+    encodeInstruction, buildBinaryExport,
+    ColorDisplayDevice, DISPLAY_PALETTE_PRESETS, display
+  };
 })();
 </script>
 </body>
