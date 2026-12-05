@@ -1,0 +1,335 @@
+<Window x:Class="MofSt8cV2.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MOF-ST8C v2 Native Simulator (Windows)"
+        Width="1420" Height="880" MinWidth="1024" MinHeight="680"
+        Background="{StaticResource BgDark}" Foreground="{StaticResource FgText}"
+        PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
+        Closing="Window_Closing">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top File & Sample Toolbar -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1" Padding="8,6">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Border Background="{StaticResource AccentBlue}" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
+                        <TextBlock Text="MOF-ST8C v2" FontWeight="Bold" Foreground="White" FontSize="13"/>
+                    </Border>
+                    <Button x:Name="BtnOpen" Content="📂 開く" Click="BtnOpen_Click"/>
+                    <Button x:Name="BtnSave" Content="💾 保存" Click="BtnSave_Click"/>
+                    <Button x:Name="BtnExportBin" Content="📤 16bit出力" Click="BtnExportBin_Click"/>
+                    <TextBlock Text="サンプル:" Foreground="{StaticResource FgMuted}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                    <ComboBox x:Name="CmbSamples" Width="270" SelectionChanged="CmbSamples_SelectionChanged"/>
+                </StackPanel>
+
+                <!-- Minecraft Real-Hardware Limits & FAULT Panel -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <TextBlock Text="RAM:" Foreground="{StaticResource FgMuted}" VerticalAlignment="Center" Margin="6,0,2,0"/>
+                    <ComboBox x:Name="CmbRamLimit" Width="96" SelectionChanged="CmbHardwareLimit_Changed">
+                        <ComboBoxItem Content="64KB (256P)" Tag="256" IsSelected="True"/>
+                        <ComboBoxItem Content="4KB (16P)" Tag="16"/>
+                        <ComboBoxItem Content="2KB (8P)" Tag="8"/>
+                        <ComboBoxItem Content="1KB (4P)" Tag="4"/>
+                    </ComboBox>
+                    <TextBlock Text="ROM:" Foreground="{StaticResource FgMuted}" VerticalAlignment="Center" Margin="6,0,2,0"/>
+                    <ComboBox x:Name="CmbRomLimit" Width="82" SelectionChanged="CmbHardwareLimit_Changed">
+                        <ComboBoxItem Content="64K W" Tag="65536" IsSelected="True"/>
+                        <ComboBoxItem Content="4K W" Tag="4096"/>
+                        <ComboBoxItem Content="2K W" Tag="2048"/>
+                        <ComboBoxItem Content="256 W" Tag="256"/>
+                    </ComboBox>
+
+                    <Border x:Name="LampErrStack" Background="#2B2B2E" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="8,0,2,0">
+                        <TextBlock Text="ERR_STACK" FontSize="11" FontWeight="SemiBold" Foreground="#777"/>
+                    </Border>
+                    <Border x:Name="LampErrRam" Background="#2B2B2E" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="2,0">
+                        <TextBlock Text="ERR_RAM" FontSize="11" FontWeight="SemiBold" Foreground="#777"/>
+                    </Border>
+                    <Border x:Name="LampErrRom" Background="#2B2B2E" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="2,0">
+                        <TextBlock Text="ERR_ROM" FontSize="11" FontWeight="SemiBold" Foreground="#777"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Execution Control Bar -->
+        <Border Grid.Row="1" Background="#222225" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1" Padding="8,5">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Button x:Name="BtnRun" Content="▶ 実行" Background="#1F6FEB" BorderBrush="#388BFD" FontWeight="Bold" Click="BtnRun_Click"/>
+                    <Button x:Name="BtnPause" Content="⏸ 一時停止" Click="BtnPause_Click" IsEnabled="False"/>
+                    <Button x:Name="BtnStep" Content="⏭ ステップ" Click="BtnStep_Click"/>
+                    <Button x:Name="BtnStop" Content="■ 停止 (PC=0)" Click="BtnStop_Click"/>
+                    <Button x:Name="BtnReset" Content="↺ リセット" Click="BtnReset_Click"/>
+
+                    <CheckBox x:Name="ChkMaxSpeed" Content="最速実行 (MAX)" IsChecked="True" Checked="ChkMaxSpeed_Changed" Unchecked="ChkMaxSpeed_Changed"/>
+                    <TextBlock Text="速度:" Foreground="{StaticResource FgMuted}" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                    <Slider x:Name="SldSpeed" Width="130" Minimum="0" Maximum="100" Value="50" VerticalAlignment="Center" IsEnabled="False" ValueChanged="SldSpeed_ValueChanged"/>
+                    <TextBlock x:Name="TxtSpeedHz" Text="100 Hz" Width="76" Foreground="{StaticResource FgMuted}" VerticalAlignment="Center" Margin="6,0,0,0" FontFamily="Consolas"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Border x:Name="StatusBadge" Background="#2D2D30" CornerRadius="10" Padding="10,2" Margin="4,0">
+                        <TextBlock x:Name="TxtRunStatus" Text="READY" FontFamily="Consolas" FontWeight="Bold" FontSize="12" Foreground="#9CDCFE"/>
+                    </Border>
+                    <TextBlock x:Name="TxtPerf" Text="0.00 MHz | 0 clk" FontFamily="Consolas" FontSize="12" Foreground="#4EC9B0" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main 3-Column Workspace -->
+        <Grid Grid.Row="2" Margin="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*" MinWidth="280"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="1.25*" MinWidth="360"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="1.05*" MinWidth="310"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column: Assembly Editor & Errors -->
+            <Border Grid.Column="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{StaticResource BgCard}" Padding="8,5" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1">
+                        <DockPanel>
+                            <TextBlock Text="アセンブリエディタ" FontWeight="SemiBold" DockPanel.Dock="Left"/>
+                            <TextBlock x:Name="TxtAsmStats" Text="ワード: 0 | エラー: 0" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource FgMuted}" DockPanel.Dock="Right"/>
+                        </DockPanel>
+                    </Border>
+                    <TextBox x:Name="TxtEditor" Grid.Row="1"
+                             Background="#1B1B1D" Foreground="#DCDCDC" CaretBrush="White"
+                             FontFamily="Consolas" FontSize="13"
+                             AcceptsReturn="True" AcceptsTab="True"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                             BorderThickness="0" Padding="8,6"
+                             TextChanged="TxtEditor_TextChanged"/>
+                    <Border x:Name="ErrorPanel" Grid.Row="2" Background="#2B1B1D" BorderBrush="#6E2B30" BorderThickness="0,1,0,0" MaxHeight="110" Visibility="Collapsed">
+                        <ListBox x:Name="LstErrors" Background="Transparent" Foreground="#FF8C8C" BorderThickness="0" FontFamily="Consolas" FontSize="11"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Center Column: 16-Color Display + Virtual NES Gamepad -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 16-Color Display -->
+                <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{StaticResource BgCard}" Padding="8,5" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1">
+                            <DockPanel>
+                                <TextBlock Text="🖥 16色カラーディスプレイ (MMIO 0xF0..0xF4)" FontWeight="SemiBold" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <ComboBox x:Name="CmbDispSize" Width="76" SelectionChanged="CmbDispSize_Changed">
+                                        <ComboBoxItem Content="16x16" Tag="16"/>
+                                        <ComboBoxItem Content="32x32" Tag="32"/>
+                                        <ComboBoxItem Content="64x64" Tag="64" IsSelected="True"/>
+                                        <ComboBoxItem Content="128x128" Tag="128"/>
+                                    </ComboBox>
+                                    <ComboBox x:Name="CmbPalette" Width="88" SelectionChanged="CmbPalette_Changed">
+                                        <ComboBoxItem Content="VGA 16色" Tag="vga" IsSelected="True"/>
+                                        <ComboBoxItem Content="PICO-8" Tag="pico8"/>
+                                    </ComboBox>
+                                    <Button x:Name="BtnDispClear" Content="クリア" Padding="6,2" Click="BtnDispClear_Click"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Background="#0D0D10" Margin="8" BorderBrush="#333" BorderThickness="1" MouseDown="DisplayArea_MouseDown" Cursor="Hand">
+                            <Image x:Name="ImgDisplay" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True"/>
+                        </Border>
+
+                        <Border Grid.Row="2" Background="#202023" Padding="8,4" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,1,0,0">
+                            <DockPanel>
+                                <TextBlock x:Name="TxtDispMeta" Text="64x64 | 画面更新 #0 (bit6=1)" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource FgMuted}" DockPanel.Dock="Left"/>
+                                <TextBlock x:Name="TxtDispPorts" Text="X:00 Y:00 C:00" FontFamily="Consolas" FontSize="11" Foreground="#9CDCFE" DockPanel.Dock="Right"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Virtual NES Controller -->
+                <Border Grid.Row="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="4">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{StaticResource BgCard}" Padding="8,4" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1">
+                            <DockPanel>
+                                <TextBlock Text="🎮 仮想コントローラー (IN 0xE0 | 矢印キー + Z/X)" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                <TextBlock x:Name="TxtPadState" Text="0x00" FontFamily="Consolas" FontWeight="Bold" Foreground="#4EC9B0" VerticalAlignment="Center" DockPanel.Dock="Right"/>
+                            </DockPanel>
+                        </Border>
+                        <Grid Grid.Row="1" Margin="14,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- D-Pad -->
+                            <Grid Grid.Column="0" Width="114" Height="114">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="38"/>
+                                    <RowDefinition Height="38"/>
+                                    <RowDefinition Height="38"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="38"/>
+                                    <ColumnDefinition Width="38"/>
+                                    <ColumnDefinition Width="38"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Row="1" Grid.Column="1" Background="#323236" CornerRadius="2"/>
+                                <Button x:Name="BtnPadUp" Grid.Row="0" Grid.Column="1" Content="▲" Tag="1" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                                <Button x:Name="BtnPadDown" Grid.Row="2" Grid.Column="1" Content="▼" Tag="2" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                                <Button x:Name="BtnPadLeft" Grid.Row="1" Grid.Column="0" Content="◀" Tag="4" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                                <Button x:Name="BtnPadRight" Grid.Row="1" Grid.Column="2" Content="▶" Tag="8" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                            </Grid>
+
+                            <TextBlock Grid.Column="1" Text="ディスプレイをクリックして&#x0a;矢印キー + Z(A) / X(B) で操作"
+                                       Foreground="{StaticResource FgMuted}" FontSize="11" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <!-- B / A Buttons -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Margin="6,0" HorizontalAlignment="Center">
+                                    <Button x:Name="BtnPadB" Content="B" Width="48" Height="48" Background="#B52236" BorderBrush="#E5484D" FontWeight="Bold" FontSize="16"
+                                            Tag="32" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                                    <TextBlock Text="X key" FontSize="10" Foreground="{StaticResource FgMuted}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <StackPanel Margin="6,0" HorizontalAlignment="Center">
+                                    <Button x:Name="BtnPadA" Content="A" Width="48" Height="48" Background="#C7283D" BorderBrush="#FF5C6C" FontWeight="Bold" FontSize="16"
+                                            Tag="16" PreviewMouseLeftButtonDown="PadBtn_Down" PreviewMouseLeftButtonUp="PadBtn_Up" MouseLeave="PadBtn_Up"/>
+                                    <TextBlock Text="Z key" FontSize="10" Foreground="{StaticResource FgMuted}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Right Column: CPU Registers, Flags, Memory & Stack Monitors -->
+            <Border Grid.Column="4" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderDark}" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- PC / SP / DP & Flags -->
+                    <Border Grid.Row="0" Background="{StaticResource BgCard}" Padding="8,6" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1">
+                        <StackPanel>
+                            <UniformGrid Columns="3" Margin="0,0,0,6">
+                                <StackPanel>
+                                    <TextBlock Text="PC" FontSize="10" Foreground="{StaticResource FgMuted}"/>
+                                    <TextBlock x:Name="TxtPC" Text="0x0000" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#9CDCFE"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="SP (Page 1)" FontSize="10" Foreground="{StaticResource FgMuted}"/>
+                                    <TextBlock x:Name="TxtSP" Text="0x00" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#DCDCAA"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="DP (Page)" FontSize="10" Foreground="{StaticResource FgMuted}"/>
+                                    <TextBlock x:Name="TxtDP" Text="0x00" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#C586C0"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <UniformGrid Columns="5">
+                                <Border x:Name="FlagZ" Background="#252526" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Margin="2,0" Padding="4,2">
+                                    <TextBlock Text="Z:0" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="FlagC" Background="#252526" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Margin="2,0" Padding="4,2">
+                                    <TextBlock Text="C:0" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="FlagS" Background="#252526" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Margin="2,0" Padding="4,2">
+                                    <TextBlock Text="S:0" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="FlagV" Background="#252526" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Margin="2,0" Padding="4,2">
+                                    <TextBlock Text="V:0" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="FlagE" Background="#252526" BorderBrush="#444" BorderThickness="1" CornerRadius="3" Margin="2,0" Padding="4,2">
+                                    <TextBlock Text="E:0" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Registers R0..R15 -->
+                    <Border Grid.Row="1" Padding="8,6" BorderBrush="{StaticResource BorderDark}" BorderThickness="0,0,0,1">
+                        <UniformGrid x:Name="GridRegs" Columns="4"/>
+                    </Border>
+
+                    <!-- Memory / Stack / MMIO Tabs -->
+                    <TabControl Grid.Row="2" Background="{StaticResource BgPanel}" BorderThickness="0">
+                        <TabItem Header="メモリ (256B)">
+                            <Grid Background="{StaticResource BgPanel}" Margin="4">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,2,2,6">
+                                    <TextBlock Text="Page:" VerticalAlignment="Center" Foreground="{StaticResource FgMuted}" Margin="0,0,4,0"/>
+                                    <Button Content="P00" Padding="6,2" Tag="0" Click="BtnMemPage_Click"/>
+                                    <Button Content="P01" Padding="6,2" Tag="1" Click="BtnMemPage_Click"/>
+                                    <Button Content="P02" Padding="6,2" Tag="2" Click="BtnMemPage_Click"/>
+                                    <Button Content="P03" Padding="6,2" Tag="3" Click="BtnMemPage_Click"/>
+                                    <CheckBox x:Name="ChkFollowDp" Content="DP追従" IsChecked="False" FontSize="11"/>
+                                </StackPanel>
+                                <TextBox x:Name="TxtMemDump" Grid.Row="1" IsReadOnly="True"
+                                         Background="#18181A" Foreground="#D4D4D4" BorderThickness="0"
+                                         FontFamily="Consolas" FontSize="11"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="6"/>
+                            </Grid>
+                        </TabItem>
+                        <TabItem Header="統一スタック">
+                            <TextBox x:Name="TxtStackDump" IsReadOnly="True"
+                                     Background="#18181A" Foreground="#DCDCAA" BorderThickness="0"
+                                     FontFamily="Consolas" FontSize="12"
+                                     VerticalScrollBarVisibility="Auto" Padding="8"/>
+                        </TabItem>
+                        <TabItem Header="MMIO ポート">
+                            <TextBox x:Name="TxtMmioDump" IsReadOnly="True"
+                                     Background="#18181A" Foreground="#9CDCFE" BorderThickness="0"
+                                     FontFamily="Consolas" FontSize="12"
+                                     VerticalScrollBarVisibility="Auto" Padding="8"/>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <Border Grid.Row="3" Background="#007ACC" Padding="10,3">
+            <DockPanel>
+                <TextBlock x:Name="TxtFooter" Text="MOF-ST8C v2 Native Windows Simulator Ready" Foreground="White" FontSize="11" DockPanel.Dock="Left"/>
+                <TextBlock x:Name="TxtCurrentLine" Text="PC Line: ---" Foreground="White" FontFamily="Consolas" FontSize="11" DockPanel.Dock="Right"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

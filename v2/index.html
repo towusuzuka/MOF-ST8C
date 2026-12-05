@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOF-ST8C v2 Assembly Emulator</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">MOF-ST8C v2</span>
+      <span>Assembly Emulator</span>
+    </div>
+
+    <div class="toolbar-group">
+      <input type="file" id="fileInput" accept=".asm,.s,.txt,.mof" style="display:none">
+      <button id="btnLoad" title="ローカルファイルから読み込み">📂 開く</button>
+      <button id="btnSave" title="コードをローカルに保存">💾 保存</button>
+      <button id="btnExportBin" title="アセンブリを16bitバイナリへ変換・出力">📦 バイナリ出力</button>
+      <select id="sampleSelect" title="サンプルプログラムを読み込み">
+        <option value="">サンプルを選択...</option>
+      </select>
+      <div class="divider-v"></div>
+      <button id="btnToggleDisplay" class="toggle-active" title="16色カラーディスプレイモジュールの表示切替">📺 ディスプレイ</button>
+      <a href="../v2_spec.html" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" title="MOF-ST8C v2 詳細仕様書を開く">📘 v2仕様書</button></a>
+      <button id="btnIsaRef" title="MOF-ST8C v2 クイックリファレンス">📖 ISA早見表</button>
+      <a href="../index.html" style="text-decoration:none;"><button type="button" title="v1 エミュレーターへ切替">v1へ</button></a>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);">
+        テーマ:
+        <select id="themeSelect" aria-label="テーマ選択">
+          <option value="dark">Dark (VSCode)</option>
+          <option value="light">Light</option>
+          <option value="monokai">Monokai</option>
+          <option value="solarized">Solarized Dark</option>
+          <option value="terminal">Retro Terminal</option>
+          <option value="high-contrast">High Contrast</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <!-- EXECUTION CONTROL BAR -->
+  <section class="controlbar">
+    <div class="toolbar-group">
+      <button id="btnRun" class="primary" title="実行 / 再開 (F5)">▶ 実行</button>
+      <button id="btnPause" disabled title="一時停止 (F6)">⏸ 一時停止</button>
+      <button id="btnStep" title="1命令ステップ実行 (F10)">⏭ ステップ</button>
+      <button id="btnStop" title="実行を停止しPCを0x0000に戻す">⏹ 停止 (PC=0)</button>
+      <button id="btnReset" class="danger-btn" title="入力ポート以外のレジスタ・メモリ・スタック等を初期化">↺ プロセッサリセット</button>
+    </div>
+
+    <div class="speed-control">
+      <label for="speedSlider">クロック速度:</label>
+      <input type="range" id="speedSlider" class="speed-slider" min="0" max="1000" step="1" value="300">
+      <input type="number" id="speedInput" class="speed-input" min="0.5" max="10000" step="0.5" value="10">
+      <span style="font-size:12px;color:var(--text-muted);">Hz</span>
+      <label class="max-speed-label" title="最高速度で実行（ブラウザ処理限界）">
+        <input type="checkbox" id="chkMaxSpeed"> 最速実行
+      </label>
+      <div class="divider-v"></div>
+      <span id="statusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusText">READY</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace display-open" id="workspace">
+    <!-- LEFT: CODE EDITOR -->
+    <section class="left-pane">
+      <div class="pane-header">
+        <span>アセンブリエディタ (v2)</span>
+        <span class="pane-sub">行番号エリアをクリックでPC設定 / Tabで補完確定</span>
+      </div>
+      <div class="editor-container" id="editorContainer">
+        <div class="editor-gutter" id="editorGutter" aria-label="行番号とPCアドレス"></div>
+        <div class="editor-code-wrap">
+          <pre class="editor-backdrop" id="editorBackdrop" aria-hidden="true"></pre>
+          <textarea
+            id="editorTextarea"
+            class="editor-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="アセンブリコード入力"
+          ></textarea>
+        </div>
+      </div>
+      <div class="editor-footer">
+        <div class="problems-list" id="problemsList"></div>
+        <div class="editor-statusbar">
+          <span id="cursorStatus">Ln 1, Col 1</span>
+          <span id="asmStatus">ワード数: 0 | エラー: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: HARDWARE MONITORS -->
+    <section class="right-pane">
+      <!-- CPU SPECIAL REGISTERS & 5 FLAGS -->
+      <div class="card">
+        <div class="card-header">
+          <span>プロセッサ状態 / 5フラグ (Z, C, S, V, E)</span>
+          <span class="pane-sub mono" id="perfInfo">Cycles: 0</span>
+        </div>
+        <div class="card-body">
+          <div class="cpu-state-row">
+            <div class="special-regs">
+              <div class="special-box pc-box" title="プログラムカウンタ (16-bit Hex)">
+                <span class="lbl">PC</span>
+                <span class="val" id="monPC">0x0000</span>
+              </div>
+              <div class="special-box" title="スタックポインタ (統一スタック Page 1: 0x0100..0x01FF)">
+                <span class="lbl">SP</span>
+                <span class="val" id="monSP">0x00</span>
+              </div>
+              <div class="special-box" title="データページレジスタ (インデックスアドレッシング上位8bit)">
+                <span class="lbl">DP</span>
+                <span class="val" id="monDP">0x00</span>
+              </div>
+              <div class="special-box" title="次に実行される命令">
+                <span class="lbl">NEXT</span>
+                <span class="val" id="monNextInstr" style="font-size:12px;font-weight:600;">---</span>
+              </div>
+            </div>
+
+            <div class="flags-grid">
+              <div class="flag-badge" id="flagZ" title="ゼロフラグ (ZE/EQ, NZ/NEQ)">
+                <span class="flag-name">ZERO</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagC" title="キャリー/ボローフラグ (CA/LO, NC/HS)">
+                <span class="flag-name">CARRY</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagS" title="サインフラグ (NE/MI, PO/PL)">
+                <span class="flag-name">SIGN</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagV" title="符号付きオーバーフロー (VS, VC, LT, GE, LE, GT)">
+                <span class="flag-name">OVF</span>
+                <span class="flag-val">0</span>
+              </div>
+              <div class="flag-badge" id="flagE" title="偶数フラグ (EV, OD)">
+                <span class="flag-name">EVEN</span>
+                <span class="flag-val">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERAL REGISTERS -->
+      <div class="card">
+        <div class="card-header">
+          <span>レジスタ (R0〜R15)</span>
+          <span class="pane-sub">16進固定 / R0はゼロレジスタ (常時 00)</span>
+        </div>
+        <div class="card-body">
+          <div class="reg-grid" id="regGrid"></div>
+        </div>
+      </div>
+
+      <!-- MMIO I/O PORTS -->
+      <div class="card">
+        <div class="card-header">
+          <span>MMIO 入出力ポート (Page 0: IN 0xE0〜0xEF / OUT 0xF0〜0xFF)</span>
+          <span class="pane-sub">入力ポートは実行中でも16進 (00〜FF) で書き換え可能</span>
+        </div>
+        <div class="card-body">
+          <div class="io-split">
+            <div>
+              <div class="io-subtitle">
+                <span>入力ポート IN (0xE0〜0xEF) — 編集可</span>
+                <button id="btnClearInPorts" style="padding:1px 6px;font-size:10.5px;">全0クリア</button>
+              </div>
+              <div class="port-grid" id="inPortGrid"></div>
+            </div>
+            <div>
+              <div class="io-subtitle">
+                <span>出力ポート OUT (0xF0〜0xFF) — モニター</span>
+              </div>
+              <div class="port-grid" id="outPortGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA MEMORY (64KB PAGED) & UNIFIED STACK -->
+      <div class="mem-stack-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="mem-page-bar">
+              <span>データメモリ (64KB) Page:</span>
+              <input type="text" id="inputMemPage" class="mem-page-input" maxlength="2" value="00" title="表示するデータページ (00〜FF)">
+              <button type="button" class="mem-page-btn" data-mem-page="0">P00(ZP)</button>
+              <button type="button" class="mem-page-btn" data-mem-page="1">P01(STK)</button>
+              <button type="button" class="mem-page-btn" data-mem-page="2">P02</button>
+              <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:400;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="chkFollowDP" style="accent-color:var(--accent);margin:0;">
+                DP追従
+              </label>
+            </div>
+            <span class="pane-sub" id="memAccessInfo">16進固定</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="mem-table-wrap">
+              <table class="mem-table" id="memTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span>統一スタック (Page 01 / 256B)</span>
+            <span class="pane-sub mono" id="stackCountInfo">0x00 / 0x100</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="stack-list" id="stackList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: 16-COLOR DISPLAY MODULE -->
+    <aside class="module-pane" id="displayPane" aria-label="16色カラーディスプレイモジュール">
+      <div class="pane-header">
+        <span>📺 16色ディスプレイ</span>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button id="btnDisplaySettings" style="padding:2px 7px;font-size:11px;" title="MMIOポート接続・解像度・カラーパレット設定">⚙ 設定</button>
+          <button id="btnDisplayClear" style="padding:2px 7px;font-size:11px;" title="画面を色0x0でクリア">🗑 クリア</button>
+          <button id="btnDisplayHide" style="padding:2px 6px;font-size:11px;" title="ディスプレイパネルを閉じる">✕</button>
+        </div>
+      </div>
+      <div class="display-body">
+        <div class="display-pins-bar">
+          <div class="pin-chip" id="pinChipX" title="X座標入力ピン (0〜255 / MMIO Page 0)">
+            <span class="pin-chip-hdr" id="pinLabelX">X ← 0xF0</span>
+            <span class="pin-chip-val" id="pinValX">00</span>
+          </div>
+          <div class="pin-chip" id="pinChipY" title="Y座標入力ピン (0〜255 / MMIO Page 0)">
+            <span class="pin-chip-hdr" id="pinLabelY">Y ← 0xF1</span>
+            <span class="pin-chip-val" id="pinValY">00</span>
+          </div>
+          <div class="pin-chip" id="pinChipC" title="色コードピン (bit3..0:色 / bit7=0x80:全体フィル / bit6=0x40:画面更新のみ・他ビット無視)">
+            <span class="pin-chip-hdr" id="pinLabelC">C ← 0xF2</span>
+            <span class="pin-chip-val" id="pinValC">00</span>
+          </div>
+        </div>
+
+        <div class="display-screen-frame">
+          <div class="display-canvas-wrap" id="displayCanvasWrap">
+            <canvas id="displayCanvas" width="32" height="32"></canvas>
+            <div id="displayGridOverlay"></div>
+          </div>
+        </div>
+
+        <div class="display-meta-row">
+          <span id="displaySizeInfo">32×32</span>
+          <span id="displayHoverInfo">Hover: ---</span>
+        </div>
+
+        <div class="display-meta-row">
+          <span id="displayLastAction">待機中 (bit6=1 で画面更新)</span>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
+            <input type="checkbox" id="chkDisplayGrid" style="accent-color:var(--accent);margin:0;">
+            グリッド
+          </label>
+        </div>
+
+        <div class="palette-strip-label">
+          <span>カラーパレット (0x0〜0xF)</span>
+          <span style="font-size:10px;">クリックで編集</span>
+        </div>
+        <div class="palette-strip" id="displayPaletteStrip"></div>
+      </div>
+
+      <!-- VIRTUAL NES-STYLE CONTROLLER -->
+      <div class="gamepad-box" id="gamepadBox" tabindex="-1" aria-label="仮想コントローラー">
+        <div class="gamepad-hdr">
+          <span>🎮 仮想コントローラー</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <select id="selGamepadPort" aria-label="コントローラー入力ポート" style="padding:1px 4px;font-size:10.5px;"></select>
+            <span class="mono" id="gamepadStateHex" style="font-size:11px;color:var(--accent);">0x00</span>
+          </div>
+        </div>
+        <div class="gamepad-shell">
+          <div class="dpad">
+            <div></div>
+            <button type="button" class="dpad-btn" data-gp-bit="1" title="上 (↑)">▲</button>
+            <div></div>
+            <button type="button" class="dpad-btn" data-gp-bit="4" title="左 (←)">◀</button>
+            <div class="dpad-center"></div>
+            <button type="button" class="dpad-btn" data-gp-bit="8" title="右 (→)">▶</button>
+            <div></div>
+            <button type="button" class="dpad-btn" data-gp-bit="2" title="下 (↓)">▼</button>
+            <div></div>
+          </div>
+          <div class="ab-group">
+            <div class="ab-wrap">
+              <button type="button" class="ab-btn" data-gp-bit="32" title="Bボタン (Xキー)">B</button>
+              <span class="ab-key">X key</span>
+            </div>
+            <div class="ab-wrap" style="margin-top:-12px;">
+              <button type="button" class="ab-btn" data-gp-bit="16" title="Aボタン (Zキー)">A</button>
+              <span class="ab-key">Z key</span>
+            </div>
+          </div>
+        </div>
+        <div class="gamepad-hint">
+          <span>操作: 矢印キー / Z(A) / X(B)</span>
+          <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;">
+            <input type="checkbox" id="chkGamepadKeys" checked style="accent-color:var(--accent);margin:0;">
+            キー入力有効
+          </label>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- AUTOCOMPLETE POPUP -->
+<div class="autocomplete-popup" id="acPopup" role="listbox"></div>
+
+<!-- HOVER ERROR TOOLTIP -->
+<div class="error-tooltip" id="errorTooltip">
+  <div class="error-tooltip-title" id="errorTooltipTitle">記法エラー</div>
+  <div id="errorTooltipMsg"></div>
+</div>
+
+<!-- ERROR MODAL POPUP -->
+<div class="modal-overlay" id="errorModalOverlay">
+  <div class="modal error-modal" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle">
+    <div class="modal-header">
+      <span id="errorModalTitle">エラー</span>
+      <button id="btnCloseErrorModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body" id="errorModalBody"></div>
+    <div class="modal-footer">
+      <button id="btnOkErrorModal" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISA QUICK REFERENCE MODAL -->
+<div class="modal-overlay" id="isaModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="isaModalTitle">
+    <div class="modal-header">
+      <span id="isaModalTitle">MOF-ST8C v2 ISA 早見表</span>
+      <button id="btnCloseIsaModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="isa-table">
+        <thead>
+          <tr><th>OP</th><th>構文</th><th>動作</th><th>フラグ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>0000</code></td><td><code>NOP</code> / <code>RET</code> / <code>HLT</code> / <code>PUSH $R</code> / <code>POP $R</code> / <code>SKP COND</code> / <code>SETDP $R</code> / <code>GETDP $R</code> / <code>SETSP $R</code> / <code>GETSP $R</code> / <code>LDPI IMM8</code></td><td>システム・統一スタック・条件スキップ・ページ制御</td><td>-</td></tr>
+          <tr><td><code>0001</code></td><td><code>BR OFF8, COND</code></td><td>短距離条件相対分岐 (<code>-128..+127</code>, 16条件)</td><td>-</td></tr>
+          <tr><td><code>0010</code></td><td><code>JMP OFF11</code> / <code>CAL OFF11</code></td><td>無条件長距離相対分岐 (<code>-1024..+1023</code>)</td><td>-</td></tr>
+          <tr><td><code>0011</code></td><td><code>JMP $HI, $LO</code> / <code>CAL $HI, $LO</code></td><td>16bit間接絶対分岐</td><td>-</td></tr>
+          <tr><td><code>0100/0110</code></td><td><code>MLD/MST ADDR8, $R</code></td><td>Page 0 (ゼロページ <code>0x00..0xDF</code> + MMIO <code>0xE0..0xFF</code>) 読込/書込</td><td>-</td></tr>
+          <tr><td><code>0101/0111</code></td><td><code>MLD/MST $BASE, OFF4, $R</code></td><td><code>Mem[DP:(($BASE+OFF4)&amp;0xFF)]</code> 読込/書込</td><td>-</td></tr>
+          <tr><td><code>1000/1001</code></td><td><code>LPM/LPMH $HI, $LO, $DST</code></td><td>ROM <code>ProgMem[($HI&lt;&lt;8)|$LO]</code> の下位/上位8bit読込</td><td>-</td></tr>
+          <tr><td><code>1010/1011</code></td><td><code>LDI/ADI IMM8, $DST</code></td><td>即値代入 (<code>C=0,V=0</code>) / 即値加算</td><td>Z,C,S,V,E</td></tr>
+          <tr><td><code>1100/1101</code></td><td><code>ADD/SUB $A, $B, $DST</code></td><td>レジスタ間加算 / 減算 (ボロー→C)</td><td>Z,C,S,V,E</td></tr>
+          <tr><td><code>1110</code></td><td><code>RSH/RSA/OR/NOR/AND/NAND/XOR/XNOR/LSH/ROL/ROR/NOT/NEG/MOV/ADC/SBC $SRC, $DST</code></td><td>16種 2オペランド演算</td><td>Z,C,S,V,E</td></tr>
+          <tr><td><code>1111</code></td><td><code>CMPI IMM8, $SRC</code></td><td>即値比較 <code>$SRC - IMM8</code> (フラグのみ更新)</td><td>Z,C,S,V,E</td></tr>
+        </tbody>
+      </table>
+      <p><strong>16条件コード:</strong> <code>AL</code>, <code>NV</code>, <code>ZE</code>(<code>EQ</code>), <code>NZ</code>(<code>NEQ</code>), <code>CA</code>(<code>LO</code>), <code>NC</code>(<code>HS</code>), <code>NE</code>(<code>MI</code>), <code>PO</code>(<code>PL</code>), <code>EV</code>, <code>OD</code>, <code>VS</code>, <code>VC</code>, <code>LT</code>, <code>GE</code>, <code>LE</code>, <code>GT</code></p>
+      <p><strong>拡張構文:</strong> <code>HI(Label)</code> / <code>LO(Label)</code>、ROM定数定義 <code>.dw</code> / <code>.db</code>、<code>#define</code>、<code>;</code>コメント（<code>#</code>プレフィックスは不可）。</p>
+    </div>
+    <div class="modal-footer">
+      <button id="btnOkIsaModal" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- BINARY EXPORT MODAL -->
+<div class="modal-overlay" id="exportModalOverlay">
+  <div class="modal export-modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-header">
+      <span id="exportModalTitle">📦 バイナリ変換 / 出力 (MOF-ST8C v2 16-bit)</span>
+      <button id="btnCloseExportModal" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-options">
+        <div class="export-row">
+          <span class="export-label">出力形式:</span>
+          <div class="seg-group" id="exportFormatGroup">
+            <button type="button" class="seg-btn active" data-format="bin">生バイナリ (.bin)</button>
+            <button type="button" class="seg-btn" data-format="bintxt">2進数テキスト (.txt / デバッグ用)</button>
+          </div>
+        </div>
+
+        <div class="export-row" id="optBinRow">
+          <span class="export-label">バイト順:</span>
+          <div class="seg-group" id="exportEndianGroup">
+            <button type="button" class="seg-btn active" data-endian="big">ビッグエンディアン (上位先)</button>
+            <button type="button" class="seg-btn" data-endian="little">リトルエンディアン (下位先)</button>
+          </div>
+        </div>
+
+        <div class="export-row" id="optTxtRow" style="display:none;">
+          <span class="export-label">テキスト詳細:</span>
+          <div class="seg-group" id="exportBitSepGroup">
+            <button type="button" class="seg-btn active" data-sep="field">フィールド区切り</button>
+            <button type="button" class="seg-btn" data-sep="nibble">4bit区切り</button>
+            <button type="button" class="seg-btn" data-sep="none">区切りなし</button>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;font-size:12px;">
+            <input type="checkbox" id="chkExportComments" checked style="accent-color:var(--accent);margin:0;">
+            元アセンブリを右側に併記
+          </label>
+        </div>
+
+        <div class="export-row">
+          <span class="export-label">パディング:</span>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;font-size:12px;">
+            <input type="checkbox" id="chkExportPad" style="accent-color:var(--accent);margin:0;">
+            末尾を指定ワード数まで埋める
+          </label>
+          <div id="padControls" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;opacity:0.45;pointer-events:none;">
+            <input type="number" id="inputPadWords" min="1" max="65536" value="256" style="width:78px;text-align:right;" class="mono">
+            <span style="font-size:11.5px;color:var(--text-muted);">ワード</span>
+            <button type="button" class="preset-btn" data-pad-preset="256">256</button>
+            <button type="button" class="preset-btn" data-pad-preset="1024">1K</button>
+            <button type="button" class="preset-btn" data-pad-preset="4096">4K</button>
+            <button type="button" class="preset-btn" data-pad-preset="65536">64K</button>
+            <select id="selectPadFill" aria-label="パディング埋め値" style="font-size:11.5px;">
+              <option value="0x0000">0x0000 (NOP)</option>
+              <option value="0xF000">0xF000 (HLT)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="export-summary">
+        <span id="exportSummaryText"></span>
+        <span id="exportWarnText" class="export-warn"></span>
+      </div>
+
+      <div class="export-tabs" id="exportTabs">
+        <button type="button" class="export-tab active" data-tab="output">出力プレビュー</button>
+        <button type="button" class="export-tab" data-tab="fields">ビット構造一覧 (15→0)</button>
+      </div>
+
+      <pre class="export-preview-pre" id="exportOutputPreview"></pre>
+      <div class="export-table-wrap" id="exportFieldsPreview" style="display:none;">
+        <table class="export-table">
+          <thead>
+            <tr>
+              <th>PC</th>
+              <th>ビット構造 (MSB 15 → 0 LSB)</th>
+              <th>HEX</th>
+              <th>アセンブリ / データ</th>
+            </tr>
+          </thead>
+          <tbody id="exportFieldsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+      <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="exportFileNameLabel"></span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btnCopyExport">📋 コピー</button>
+        <button type="button" id="btnDownloadExport" class="primary">⬇ ダウンロード</button>
+        <button type="button" id="btnOkExportModal">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DISPLAY SETTINGS MODAL (MMIO) -->
+<div class="modal-overlay" id="displaySettingsOverlay">
+  <div class="modal display-settings-modal" role="dialog" aria-modal="true" aria-labelledby="displaySettingsTitle">
+    <div class="modal-header">
+      <span id="displaySettingsTitle">⚙ 16色カラーディスプレイ設定 (v2 MMIO)</span>
+      <button id="btnCloseDisplaySettings" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dset-section">
+        <div class="dset-section-title">
+          <span>入力ピン ↔ MMIO 出力ポート接続 (Page 0: 0xF0〜0xFF)</span>
+          <span class="export-warn" id="dsetPortWarn"></span>
+        </div>
+        <div class="dset-pins-grid">
+          <div class="dset-field">
+            <label for="selDispPortX">X座標ピン (0〜255)</label>
+            <select id="selDispPortX"></select>
+          </div>
+          <div class="dset-field">
+            <label for="selDispPortY">Y座標ピン (0〜255)</label>
+            <select id="selDispPortY"></select>
+          </div>
+          <div class="dset-field">
+            <label for="selDispPortC">色コードピン (制御/色)</label>
+            <select id="selDispPortC"></select>
+          </div>
+        </div>
+        <p style="margin:7px 0 0;font-size:11px;color:var(--text-muted);line-height:1.5;">
+          ※ 色コードピンに対応する MMIO 出力アドレスへ <code>MST</code> で書き込まれたパルス信号をキャッチして動作します：<br>
+          • <strong>bit 6 (<code>0x40</code>) = <code>1</code></strong>：<strong>画面更新</strong>（バックバッファを画面に反映。他ビット無視・ピクセル書込/フィルなし）<br>
+          • <strong>bit 7 (<code>0x80</code>) = <code>1</code>（bit 6 = <code>0</code>）</strong>：バックバッファ全体を <code>bit 3..0</code> の色コードでフィル<br>
+          • <strong>bit 7 = <code>0</code>, bit 6 = <code>0</code></strong>：バックバッファの座標 <code>(X, Y)</code> へ <code>bit 3..0</code> の色コードを描画
+        </p>
+      </div>
+
+      <div class="dset-section">
+        <div class="dset-section-title">
+          <span>ディスプレイサイズ (1〜256 px)</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="preset-btn" data-dsize="16">16×16</button>
+            <button type="button" class="preset-btn" data-dsize="32">32×32</button>
+            <button type="button" class="preset-btn" data-dsize="64">64×64</button>
+            <button type="button" class="preset-btn" data-dsize="128">128×128</button>
+            <button type="button" class="preset-btn" data-dsize="256">256×256</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            幅 (W):
+            <input type="number" id="inputDispWidth" min="1" max="256" value="32" class="mono" style="width:72px;text-align:right;">
+          </label>
+          <span style="color:var(--text-muted);">×</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            高さ (H):
+            <input type="number" id="inputDispHeight" min="1" max="256" value="32" class="mono" style="width:72px;text-align:right;">
+          </label>
+          <span style="font-size:11px;color:var(--text-muted);">(座標範囲: X=0〜W-1, Y=0〜H-1)</span>
+        </div>
+      </div>
+
+      <div class="dset-section" style="margin-bottom:0;">
+        <div class="dset-section-title">
+          <span>16色カラーパレット (色コード 0x0〜0xF)</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="preset-btn" data-pal-preset="vga16">VGA 16色</button>
+            <button type="button" class="preset-btn" data-pal-preset="pico8">PICO-8</button>
+            <button type="button" class="preset-btn" data-pal-preset="grayscale">グレースケール</button>
+          </div>
+        </div>
+        <div class="palette-editor-grid" id="paletteEditorGrid"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnOkDisplaySettings" class="primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULAR v2 SCRIPTS -->
+<script defer src="js/isa.js"></script>
+<script defer src="js/encoder.js"></script>
+<script defer src="js/assembler.js"></script>
+<script defer src="js/cpu.js"></script>
+<script defer src="js/display.js"></script>
+<script defer src="js/gamepad.js"></script>
+<script defer src="js/samples.js"></script>
+<script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOF-ST8C v2 アーキテクチャ・ISA・アセンブリ仕様書</title>
+<style>
+:root, [data-theme="dark"] {
+  --bg-page: #14161a;
+  --bg-sidebar: #1a1d23;
+  --bg-card: #1e222a;
+  --bg-card-hdr: #252a34;
+  --bg-code: #12151a;
+  --bg-hover: #2a303c;
+  --border: #2f3644;
+  --border-subtle: #252b36;
+  --text-main: #d5dce6;
+  --text-strong: #f3f6fb;
+  --text-muted: #8b95a7;
+  --accent: #38bdf8;
+  --accent-bg: rgba(56, 189, 248, 0.14);
+  --accent-strong: #0284c7;
+  --green: #34d399;
+  --green-bg: rgba(52, 211, 153, 0.14);
+  --amber: #fbbf24;
+  --amber-bg: rgba(251, 191, 36, 0.15);
+  --purple: #c084fc;
+  --purple-bg: rgba(192, 132, 252, 0.15);
+  --rose: #fb7185;
+  --rose-bg: rgba(251, 113, 133, 0.15);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  --bg-page: #f5f7fb;
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hdr: #eef2f7;
+  --bg-code: #f1f5f9;
+  --bg-hover: #e5ebf3;
+  --border: #d5dde8;
+  --border-subtle: #e5ebf3;
+  --text-main: #273244;
+  --text-strong: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0284c7;
+  --accent-bg: rgba(2, 132, 199, 0.10);
+  --accent-strong: #0369a1;
+  --green: #059669;
+  --green-bg: rgba(5, 150, 105, 0.10);
+  --amber: #b45309;
+  --amber-bg: rgba(180, 83, 9, 0.10);
+  --purple: #7e22ce;
+  --purple-bg: rgba(126, 34, 206, 0.10);
+  --rose: #be123c;
+  --rose-bg: rgba(190, 18, 60, 0.10);
+  --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+code, pre, .mono {
+  font-family: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-strong);
+  font-weight: 700;
+  font-size: 15px;
+}
+.badge-v2 {
+  background: var(--accent-strong);
+  color: #ffffff;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.03em;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-link, .btn-ui {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--bg-card-hdr);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn-link:hover, .btn-ui:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+.btn-link.primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #ffffff;
+}
+.btn-link.primary:hover {
+  filter: brightness(1.1);
+}
+
+/* Layout */
+.doc-layout {
+  display: flex;
+  max-width: 1380px;
+  margin: 0 auto;
+  min-height: calc(100vh - 53px);
+}
+
+/* Sidebar TOC */
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  padding: 18px 14px;
+  position: sticky;
+  top: 53px;
+  height: calc(100vh - 53px);
+  overflow-y: auto;
+}
+.toc-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin: 0 0 10px 8px;
+}
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.toc-link {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 5px;
+  color: var(--text-main);
+  text-decoration: none;
+  font-size: 12.5px;
+  border-left: 2px solid transparent;
+  transition: background 0.12s, color 0.12s;
+}
+.toc-link:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+.toc-link.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.toc-sub {
+  padding-left: 22px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Main Content */
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 26px 34px 72px;
+  max-width: 1060px;
+}
+
+.hero {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+}
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  color: var(--text-strong);
+  line-height: 1.3;
+}
+.hero p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.spec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.spec-pill.fixed {
+  background: var(--green-bg);
+  color: var(--green);
+  border-color: rgba(52, 211, 153, 0.30);
+}
+
+section.doc-sec {
+  margin-bottom: 34px;
+  scroll-margin-top: 70px;
+}
+h2 {
+  font-size: 19px;
+  color: var(--text-strong);
+  margin: 0 0 12px;
+  padding-bottom: 7px;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h3 {
+  font-size: 15px;
+  color: var(--text-strong);
+  margin: 20px 0 9px;
+  scroll-margin-top: 70px;
+}
+
+/* Callouts */
+.callout {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 13px 16px;
+  margin: 14px 0;
+}
+.callout.warn {
+  border-left-color: var(--amber);
+}
+.callout-title {
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 6px;
+  font-size: 13.5px;
+}
+.rule-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Inline code */
+p code, li code, td code {
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12.2px;
+  color: var(--accent);
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  margin: 10px 0 16px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+}
+th, td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: var(--bg-card-hdr);
+  color: var(--text-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg-hover); }
+tr.hidden-row { display: none; }
+
+/* Bit-Field Badges */
+.bit-row {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: nowrap;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+}
+.bf {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bf-op   { background: var(--accent-bg); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.30); }
+.bf-reg  { background: var(--green-bg);  color: var(--green);  border: 1px solid rgba(52, 211, 153, 0.30); }
+.bf-imm  { background: var(--amber-bg);  color: var(--amber);  border: 1px solid rgba(251, 191, 36, 0.30); }
+.bf-cond { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.30); }
+.bf-sys  { background: var(--rose-bg);   color: var(--rose);   border: 1px solid rgba(251, 113, 133, 0.30); }
+.bf-zero { background: var(--bg-code);   color: var(--text-muted); border: 1px solid var(--border-subtle); }
+
+/* Memory Map Visual */
+.mem-map {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin: 12px 0 16px;
+}
+.mem-region {
+  display: grid;
+  grid-template-columns: 145px 1fr 220px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-code);
+}
+.mem-region.zp    { border-left: 4px solid var(--accent); }
+.mem-region.mmio  { border-left: 4px solid var(--rose); }
+.mem-region.stack { border-left: 4px solid var(--purple); }
+.mem-region.ram   { border-left: 4px solid var(--green); }
+.mem-addr { font-family: "Cascadia Code", Consolas, monospace; font-weight: 700; color: var(--text-strong); font-size: 12.5px; }
+.mem-title { font-weight: 700; color: var(--text-strong); font-size: 13px; }
+.mem-desc { font-size: 12px; color: var(--text-muted); }
+.mem-access { font-size: 11.5px; color: var(--text-muted); text-align: right; font-family: "Cascadia Code", Consolas, monospace; }
+
+/* Search Bar */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.search-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-code);
+  color: var(--text-strong);
+  font-size: 13px;
+  outline: none;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-count { font-size: 12px; color: var(--text-muted); font-family: "Cascadia Code", Consolas, monospace; }
+
+/* Code Blocks */
+.code-box {
+  position: relative;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 12px 0 18px;
+  overflow: hidden;
+}
+.code-box-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--bg-card-hdr);
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.code-box pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+.copy-btn {
+  padding: 2px 8px;
+  font-size: 11.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+.copy-btn:hover { border-color: var(--accent); }
+
+/* Responsive */
+@media (max-width: 920px) {
+  .sidebar { display: none; }
+  .content { padding: 18px 16px 56px; }
+  .mem-region { grid-template-columns: 1fr; gap: 4px; }
+  .mem-access { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <span class="badge-v2">MOF-ST8C v2</span>
+    <span>プロセッサ・ISA・アセンブリ仕様書</span>
+  </div>
+  <div class="header-actions">
+    <a class="btn-link primary" href="index.html">← エミュレーター (v1) を開く</a>
+    <a class="btn-link" href="MOF-ST8C_v2_SPEC.md" target="_blank" rel="noopener">📄 Markdown版 (.md)</a>
+    <button type="button" class="btn-ui" id="btnThemeToggle">☀ ライト切替</button>
+  </div>
+</header>
+
+<div class="doc-layout">
+  <nav class="sidebar" aria-label="目次">
+    <div class="toc-title">目次 (MOF-ST8C v2)</div>
+    <ul class="toc-list" id="tocList">
+      <li><a class="toc-link" href="#sec-rules">0. 設計の核心・厳守ルール</a></li>
+      <li><a class="toc-link" href="#sec-diff">1. v1 → v2 主要変更点</a></li>
+      <li><a class="toc-link" href="#sec-arch">2. アーキテクチャ &amp; メモリマップ</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-memmap">2.2 64KB メモリマップ</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-stack">2.3 統一スタック動作</a></li>
+      <li><a class="toc-link" href="#sec-flags">3. フラグ &amp; 16条件コード</a></li>
+      <li><a class="toc-link" href="#sec-isa">4. ISA 全16命令 (検索対応)</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-sys">4.2 SYS サブ命令群</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-alu2">4.3 ALU2 16種演算</a></li>
+      <li><a class="toc-link" href="#sec-mmio">5. MMIO &amp; 16色ディスプレイ</a></li>
+      <li><a class="toc-link" href="#sec-asm">6. アセンブリ言語記法</a></li>
+      <li><a class="toc-link" href="#sec-example">7. 実践例 (オセロ Alpha-Beta)</a></li>
+    </ul>
+  </nav>
+
+  <main class="content">
+    <div class="hero">
+      <h1>MOF-ST8C v2 アーキテクチャ仕様書</h1>
+      <p>オセロ 3手読み AI や本格的な 8bit ゲーム開発を見据え、MMIO化・64KBページングRAM・統一スタック・長距離分岐・条件スキップ・符号付き大小比較・ROM定数参照を統合した次世代 ISA 仕様です。</p>
+      <div class="pill-row">
+        <span class="spec-pill fixed">✓ ハーバードアーキテクチャ</span>
+        <span class="spec-pill fixed">✓ 16bit 固定命令長</span>
+        <span class="spec-pill fixed">✓ 4bit オペコード (16枠)</span>
+        <span class="spec-pill">64 KB データ空間 (DP + Zero Page)</span>
+        <span class="spec-pill">統一スタック PUSH / POP</span>
+        <span class="spec-pill">5フラグ / 16条件 (LT/GE/LE/GT)</span>
+      </div>
+    </div>
+
+    <!-- 0. RULES -->
+    <section class="doc-sec" id="sec-rules">
+      <h2>0. 設計の核心・厳守ルール</h2>
+      <div class="callout warn">
+        <div class="callout-title">実装者・LLM 向け重要ルール（v1 からの注意点を含む）</div>
+        <ul class="rule-list">
+          <li><strong>オペランド順序は「ソース先・デスティネーション後」</strong>：<code>LDI IMM8, $DEST</code> / <code>ADD $A, $B, $DEST</code> / <code>SUB $A, $B, $DEST</code> / <code>CMPI IMM8, $SRC</code>（<code>$SRC - IMM8</code>）。</li>
+          <li><strong>数値への <code>#</code> プレフィックスは禁止</strong>：<code>MLD 0x10, R1</code> のように記述（<code>#</code> は <code>#define</code> のみ有効）。</li>
+          <li><strong><code>R0</code> は常時 <code>0x00</code> のゼロレジスタ</strong>：書き込みは無効だが、フラグ更新命令の <code>$DEST</code> に指定した場合でも <strong>5フラグは演算結果に従って更新</strong>される。</li>
+          <li><strong>I/O は MMIO 化（<code>PLD</code>/<code>PST</code> 廃止）</strong>：絶対指定 <code>MLD/MST ADDR8</code> は <code>DP</code> に関係なく常に Page 0（ゼロページ＋MMIO <code>0xE0..0xFF</code>）へ 1クロックでアクセス。</li>
+          <li><strong>3種の分岐の使い分け</strong>：ループは短距離1クロック <code>BR Label, COND</code>（<code>-128..+127</code>）、関数呼び出しや長距離移動は <code>JMP/CAL Label</code>（<code>-1024..+1023</code>）、条件付き長距離分岐や1命令ifは <code>SKP COND</code> を使用。</li>
+          <li><strong>符号付き評価値（<code>-128..+127</code>）の大小比較には <code>LT</code> / <code>GE</code> / <code>LE</code> / <code>GT</code> を使用</strong>（オーバーフローフラグ <code>V</code> を考慮）。</li>
+          <li><strong>ディスプレイ（MMIO <code>0xF0..0xF2</code>）はダブルバッファ</strong>：色コードポートへ <strong>bit 6 (<code>0x40</code>) = 1</strong> を書き込んだ時のみ画面更新（他ビット無視・書込なし）。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 1. DIFF -->
+    <section class="doc-sec" id="sec-diff">
+      <h2>1. v1 から v2 への主要変更点</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>領域</th><th>MOF-ST8C v1</th><th>MOF-ST8C v2</th><th>改善効果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>I/O</strong></td><td><code>PLD</code> / <code>PST</code>（2枠消費）</td><td><strong>MMIO</strong>（Page 0 <code>0xE0..0xFF</code>）</td><td>2オペコード解放・周辺機器拡張性向上</td></tr>
+            <tr><td><strong>システム制御</strong></td><td><code>NOP</code> / <code>RET</code> / <code>HLT</code> が計3枠</td><td><strong><code>SYS (0000)</code></strong> へ統合＋スタック・スキップ追加</td><td>3枠→1枠へ圧縮し高機能化</td></tr>
+            <tr><td><strong>データメモリ</strong></td><td>256 B 固定</td><td><strong>64 KB</strong>（256ページ × 256B、Page 0 常時到達）</td><td>盤面・Undoログ・探索配列を余裕で格納</td></tr>
+            <tr><td><strong>スタック</strong></td><td>コール専用（データ不可）</td><td><strong>統一スタック</strong>（Page 1、<code>PUSH</code>/<code>POP</code>対応）</td><td>再帰 Alpha-Beta とレジスタ退避を簡潔化</td></tr>
+            <tr><td><strong>分岐・呼出</strong></td><td>相対 <code>-128..+127</code> のみ</td><td><code>BR</code>(<code>±127</code>) ＋ <strong><code>JMP/CAL</code>(<code>-1024..+1023</code>)</strong> ＋ <strong><code>SKP</code></strong></td><td>1,000命令超のゲームでも関数呼出が容易</td></tr>
+            <tr><td><strong>フラグ・条件</strong></td><td>4フラグ / 8条件 (3bit)</td><td><strong>5フラグ(<code>+V</code>) / 16条件 (4bit)</strong></td><td>符号付き比較 <code>LT/GE/LE/GT</code> を1命令化</td></tr>
+            <tr><td><strong>2-Op ALU</strong></td><td>8種（bit 15 未使用）</td><td><strong>16種</strong>（<code>LSH/ROL/ROR/NOT/NEG/MOV/ADC/SBC</code>追加）</td><td>NegaMax 符号反転 <code>NEG</code>・16bit演算対応</td></tr>
+            <tr><td><strong>即値比較</strong></td><td>なし</td><td><strong><code>CMPI IMM8, $SRC (1111)</code></strong> 新設</td><td>ループ終端や閾値比較でレジスタ節約</td></tr>
+            <tr><td><strong>ROM 参照</strong></td><td>不可</td><td><strong><code>LPM</code> / <code>LPMH</code></strong> ＋ <code>.db</code>/<code>.dw</code> ＋ <code>HI()</code>/<code>LO()</code></td><td>オセロ評価表やフォントをROMから直読</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. ARCH & MEMMAP -->
+    <section class="doc-sec" id="sec-arch">
+      <h2>2. プロセッサアーキテクチャ &amp; メモリマップ</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>コンポーネント</th><th>仕様</th></tr></thead>
+          <tbody>
+            <tr><td>データ幅 / 命令長</td><td>データ <strong>8 bit</strong>（<code>0x00..0xFF</code>） ／ 命令 <strong>16 bit 固定</strong>（1 PC = 1命令ワード）</td></tr>
+            <tr><td>プログラムメモリ (ROM)</td><td><code>65,536</code> ワード（<code>0x0000..0xFFFF</code>）。<code>LPM</code> / <code>LPMH</code> で定数データとして読込可</td></tr>
+            <tr><td>データメモリ (RAM+MMIO)</td><td><code>65,536</code> バイト（256ページ × 256バイト、<code>0x0000..0xFFFF</code>）</td></tr>
+            <tr><td>汎用レジスタ</td><td><code>R0</code>〜<code>R15</code>（16本 × 8bit）。<code>R0</code> はゼロレジスタ（常時 <code>0x00</code>）</td></tr>
+            <tr><td>特殊レジスタ</td><td><code>PC</code>（16bit）、<code>SP</code>（スタック深さ <code>0x00..0x100</code>）、<code>DP</code>（8bit データページ、初期値 <code>0x00</code>）</td></tr>
+            <tr><td>リセット時初期状態</td><td>入力ポート（<code>0x00E0..0x00EF</code>）以外の全レジスタ・フラグ・メモリ・出力ポートは <code>0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-memmap">2.2 64 KB データメモリマップ</h3>
+      <div class="mem-map">
+        <div class="mem-region zp">
+          <div class="mem-addr">0x0000 〜 0x00DF</div>
+          <div>
+            <div class="mem-title">ゼロページ (Zero Page / 224 B)</div>
+            <div class="mem-desc">グローバル変数・一時変数・高速ワーク領域</div>
+          </div>
+          <div class="mem-access">MLD/MST ADDR8 (常にPage 0)</div>
+        </div>
+        <div class="mem-region mmio">
+          <div class="mem-addr">0x00E0 〜 0x00EF</div>
+          <div>
+            <div class="mem-title">MMIO 入力ポート IN[0x0..0xF] (16 B)</div>
+            <div class="mem-desc">Read-Only（Write は無視）。リセット時も値を保持</div>
+          </div>
+          <div class="mem-access">MLD 0xE0..0xEF, $DST</div>
+        </div>
+        <div class="mem-region mmio">
+          <div class="mem-addr">0x00F0 〜 0x00FF</div>
+          <div>
+            <div class="mem-title">MMIO 出力ポート OUT[0x0..0xF] (16 B)</div>
+            <div class="mem-desc">Read/Write。書き込み時に書込パルスを発行（ディスプレイ等へ通知）</div>
+          </div>
+          <div class="mem-access">MST 0xF0..0xFF, $SRC</div>
+        </div>
+        <div class="mem-region stack">
+          <div class="mem-addr">0x0100 〜 0x01FF</div>
+          <div>
+            <div class="mem-title">統一スタックページ (Stack Page / 256 B)</div>
+            <div class="mem-desc"><code>PUSH</code>/<code>POP</code>(1B)・<code>CAL</code>/<code>RET</code>(2B) が共有。<code>SP=0</code>(空) → 上向き成長 → <code>0x100</code>(満)</div>
+          </div>
+          <div class="mem-access">SP 経由 / DP=0x01 インデックス</div>
+        </div>
+        <div class="mem-region ram">
+          <div class="mem-addr">0x0200 〜 0xFFFF</div>
+          <div>
+            <div class="mem-title">拡張データ RAM (Pages 0x02..0xFF / 65,024 B)</div>
+            <div class="mem-desc">254ページ × 256B。オセロ盤面・Undoログ・探索テーブル等を自由に配置</div>
+          </div>
+          <div class="mem-access">MLD/MST $BASE, OFF4 (DP指定)</div>
+        </div>
+      </div>
+
+      <h3 id="sec-stack">2.3 統一スタック動作規則</h3>
+      <ul>
+        <li><code>PUSH $SRC</code>：<code>SP &gt;= 256</code> でオーバーフローエラー停止。<code>Mem[0x0100 + SP] = Reg[$SRC]; SP++</code></li>
+        <li><code>POP $DEST</code>：<code>SP &lt; 1</code> でアンダーフローエラー停止。<code>SP--; Reg[$DEST] = Mem[0x0100 + SP]</code></li>
+        <li><code>CAL</code>（アドレス <code>P</code>）：<code>SP + 2 &gt; 256</code> でオーバーフロー停止。<code>P</code> の上位・下位2バイトをビッグエンディアンで積み <code>SP += 2</code>。</li>
+        <li><code>RET</code>：<code>SP &lt; 2</code> でアンダーフロー停止。2バイト取り出し <code>SP -= 2</code>、<code>PC = (pop16() + 1) &amp; 0xFFFF</code> へ帰還。</li>
+      </ul>
+    </section>
+
+    <!-- 3. FLAGS & CONDITIONS -->
+    <section class="doc-sec" id="sec-flags">
+      <h2>3. フラグ &amp; 16種条件コード</h2>
+      <p>フラグ更新対象は <strong><code>LDI</code>, <code>ADI</code>, <code>ADD</code>, <code>SUB</code>, <code>ALU2</code>(16種), <code>CMPI</code></strong> の6カテゴリのみ。<code>Z = (R==0)</code>, <code>S = (R&amp;0x80)!=0</code>, <code>E = (R&amp;1)==0</code> は共通です。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>命令グループ</th><th><code>C</code>（キャリー／ボロー）</th><th><code>V</code>（符号付きオーバーフロー）</th></tr></thead>
+          <tbody>
+            <tr><td><code>ADD</code>, <code>ADI</code>, <code>ADC</code></td><td>符号なし桁上げ（<code>sum &gt; 0xFF</code>）</td><td><code>((~(a ^ b)) &amp; (a ^ R) &amp; 0x80) != 0</code></td></tr>
+            <tr><td><code>SUB</code>, <code>CMPI</code>, <code>SBC</code></td><td>符号なしボロー（<code>a &lt; b + borrowIn</code>）</td><td><code>(((a ^ b) &amp; (a ^ R)) &amp; 0x80) != 0</code></td></tr>
+            <tr><td><code>NEG</code>（<code>0 - s</code>）</td><td><code>s != 0</code></td><td><code>s == 0x80</code></td></tr>
+            <tr><td><code>LSH</code>, <code>ROL</code></td><td>押し出された MSB（<code>(s &gt;&gt;&gt; 7) &amp; 1</code>）</td><td><code>0</code> クリア</td></tr>
+            <tr><td><code>RSH</code>, <code>RSA</code>, <code>ROR</code></td><td>押し出された LSB（<code>s &amp; 1</code>）</td><td><code>0</code> クリア</td></tr>
+            <tr><td><code>LDI</code>, 論理演算, <code>NOT</code>, <code>MOV</code></td><td><code>0</code> クリア</td><td><code>0</code> クリア</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>条件コード一覧（4bit / 16種 — <code>BR</code>・<code>SKP</code> 共通）</h3>
+      <div class="table-wrap">
+        <table class="searchable-table">
+          <thead><tr><th>4bit</th><th>コード (別名)</th><th>条件の意味</th><th>フラグ判定式</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0000</td><td><code>AL</code></td><td>無条件（常に成立）</td><td class="mono">true</td></tr>
+            <tr><td class="mono">0001</td><td><code>NV</code></td><td>常に不成立（予約／デバッグ）</td><td class="mono">false</td></tr>
+            <tr><td class="mono">0010</td><td><code>ZE</code> (<code>EQ</code>)</td><td>ゼロ / 等しい</td><td class="mono">Z == 1</td></tr>
+            <tr><td class="mono">0011</td><td><code>NZ</code> (<code>NEQ</code>)</td><td>非ゼロ / 等しくない</td><td class="mono">Z == 0</td></tr>
+            <tr><td class="mono">0100</td><td><code>CA</code> (<code>LO</code>)</td><td>キャリー・ボロー有 / 符号なし &lt;</td><td class="mono">C == 1</td></tr>
+            <tr><td class="mono">0101</td><td><code>NC</code> (<code>HS</code>)</td><td>キャリー・ボロー無 / 符号なし &gt;=</td><td class="mono">C == 0</td></tr>
+            <tr><td class="mono">0110</td><td><code>NE</code> (<code>MI</code>)</td><td>負（MSB = 1）</td><td class="mono">S == 1</td></tr>
+            <tr><td class="mono">0111</td><td><code>PO</code> (<code>PL</code>)</td><td>正または 0（MSB = 0）</td><td class="mono">S == 0</td></tr>
+            <tr><td class="mono">1000</td><td><code>EV</code></td><td>偶数（LSB = 0）</td><td class="mono">E == 1</td></tr>
+            <tr><td class="mono">1001</td><td><code>OD</code></td><td>奇数（LSB = 1）</td><td class="mono">E == 0</td></tr>
+            <tr><td class="mono">1010</td><td><code>VS</code></td><td>符号付きオーバーフロー有</td><td class="mono">V == 1</td></tr>
+            <tr><td class="mono">1011</td><td><code>VC</code></td><td>符号付きオーバーフロー無</td><td class="mono">V == 0</td></tr>
+            <tr><td class="mono">1100</td><td><code>LT</code></td><td><strong>符号付き &lt;</strong>（A &lt; B）</td><td class="mono">S != V</td></tr>
+            <tr><td class="mono">1101</td><td><code>GE</code></td><td><strong>符号付き &gt;=</strong>（A &gt;= B）</td><td class="mono">S == V</td></tr>
+            <tr><td class="mono">1110</td><td><code>LE</code></td><td><strong>符号付き &lt;=</strong>（A &lt;= B）</td><td class="mono">Z == 1 || S != V</td></tr>
+            <tr><td class="mono">1111</td><td><code>GT</code></td><td><strong>符号付き &gt;</strong>（A &gt; B）</td><td class="mono">Z == 0 &amp;&amp; S == V</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. ISA -->
+    <section class="doc-sec" id="sec-isa">
+      <h2>4. ISA 全16プライマリオペコード &amp; バイナリ構造</h2>
+
+      <div class="search-bar">
+        <input type="text" id="isaSearch" class="search-input" placeholder="命令・オペコード・条件コードを検索 (例: PUSH, LPM, NEG, CMPI, LT, 1110)...">
+        <span id="isaSearchCount" class="search-count">全項目表示中</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="searchable-table">
+          <thead>
+            <tr><th>OP</th><th>アセンブリ構文</th><th>16bit ビット配置 (MSB 15 → 0 LSB)</th><th>動作・フラグ</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">0000</td>
+              <td><code>SYS</code> (サブ命令群)</td>
+              <td><span class="bit-row"><span class="bf bf-sys">SUBOP(4)</span><span class="bf bf-zero">ARG_H(4)</span><span class="bf bf-reg">ARG_L(4)</span><span class="bf bf-op">0000</span></span></td>
+              <td><code>NOP/RET/PUSH/POP/SKP/DP/SP/HLT</code>（4.2節）</td>
+            </tr>
+            <tr>
+              <td class="mono">0001</td>
+              <td><code>BR OFFSET8, COND</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">OFFSET8 (8)</span><span class="bf bf-cond">COND(4)</span><span class="bf bf-op">0001</span></span></td>
+              <td>短距離条件相対分岐（<code>-128..+127</code>）</td>
+            </tr>
+            <tr>
+              <td class="mono">0010</td>
+              <td><code>JMP/CAL OFFSET11</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">OFFSET11 (11)</span><span class="bf bf-cond">C?</span><span class="bf bf-op">0010</span></span></td>
+              <td>無条件長距離相対分岐（<code>-1024..+1023</code>, <code>C?=1</code>でCAL）</td>
+            </tr>
+            <tr>
+              <td class="mono">0011</td>
+              <td><code>JMP/CAL $HI, $LO</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$HIGH(4)</span><span class="bf bf-reg">$LOW(4)</span><span class="bf bf-zero">000</span><span class="bf bf-cond">C?</span><span class="bf bf-op">0011</span></span></td>
+              <td>16bit間接絶対分岐（<code>PC=($HI&lt;&lt;8)|$LO</code>）</td>
+            </tr>
+            <tr>
+              <td class="mono">0100</td>
+              <td><code>MLD ADDR8, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">ADDR8 (8)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">0100</span></span></td>
+              <td>Page 0（ゼロページ＋MMIO）読込</td>
+            </tr>
+            <tr>
+              <td class="mono">0101</td>
+              <td><code>MLD $BASE, OFF4, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$BASE(4)</span><span class="bf bf-imm">OFF4(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">0101</span></span></td>
+              <td><code>Mem[DP:(($BASE+OFF4)&amp;0xFF)]</code> 読込</td>
+            </tr>
+            <tr>
+              <td class="mono">0110</td>
+              <td><code>MST ADDR8, $SRC</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">ADDR8 (8)</span><span class="bf bf-reg">$SRC(4)</span><span class="bf bf-op">0110</span></span></td>
+              <td>Page 0（ゼロページ＋MMIO）書込</td>
+            </tr>
+            <tr>
+              <td class="mono">0111</td>
+              <td><code>MST $BASE, OFF4, $SRC</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$BASE(4)</span><span class="bf bf-imm">OFF4(4)</span><span class="bf bf-reg">$SRC(4)</span><span class="bf bf-op">0111</span></span></td>
+              <td><code>Mem[DP:(($BASE+OFF4)&amp;0xFF)]</code> 書込</td>
+            </tr>
+            <tr>
+              <td class="mono">1000</td>
+              <td><code>LPM $HI, $LO, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$HIGH(4)</span><span class="bf bf-reg">$LOW(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1000</span></span></td>
+              <td>ROM <code>ProgMem[($HI&lt;&lt;8)|$LO]</code> の下位8bit読込</td>
+            </tr>
+            <tr>
+              <td class="mono">1001</td>
+              <td><code>LPMH $HI, $LO, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$HIGH(4)</span><span class="bf bf-reg">$LOW(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1001</span></span></td>
+              <td>ROM <code>ProgMem[($HI&lt;&lt;8)|$LO]</code> の上位8bit読込</td>
+            </tr>
+            <tr>
+              <td class="mono">1010</td>
+              <td><code>LDI IMM8, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">IMM8 (8)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1010</span></span></td>
+              <td>即値代入（<code>Z,C=0,S,V=0,E</code> 更新）</td>
+            </tr>
+            <tr>
+              <td class="mono">1011</td>
+              <td><code>ADI IMM8, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">IMM8 (8)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1011</span></span></td>
+              <td>即値加算（<code>Z,C,S,V,E</code> 更新）</td>
+            </tr>
+            <tr>
+              <td class="mono">1100</td>
+              <td><code>ADD $A, $B, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$A(4)</span><span class="bf bf-reg">$B(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1100</span></span></td>
+              <td>レジスタ間加算（<code>Z,C,S,V,E</code> 更新）</td>
+            </tr>
+            <tr>
+              <td class="mono">1101</td>
+              <td><code>SUB $A, $B, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-reg">$A(4)</span><span class="bf bf-reg">$B(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1101</span></span></td>
+              <td>レジスタ間減算（ボロー→<code>C</code>, <code>Z,C,S,V,E</code> 更新）</td>
+            </tr>
+            <tr>
+              <td class="mono">1110</td>
+              <td><code>(ALU2) $SRC, $DEST</code></td>
+              <td><span class="bit-row"><span class="bf bf-cond">TYPE(4)</span><span class="bf bf-reg">$SRC(4)</span><span class="bf bf-reg">$DEST(4)</span><span class="bf bf-op">1110</span></span></td>
+              <td>16種シフト・論理・符号反転・転送・キャリー演算（4.3節）</td>
+            </tr>
+            <tr>
+              <td class="mono">1111</td>
+              <td><code>CMPI IMM8, $SRC</code></td>
+              <td><span class="bit-row"><span class="bf bf-imm">IMM8 (8)</span><span class="bf bf-reg">$SRC(4)</span><span class="bf bf-op">1111</span></span></td>
+              <td>即値比較 <code>$SRC - IMM8</code>（フラグのみ更新、レジスタ不変）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-sys">4.2 Opcode <code>0000</code> (<code>SYS</code>) サブ命令一覧</h3>
+      <div class="table-wrap">
+        <table class="searchable-table">
+          <thead><tr><th>SUBOP</th><th>構文</th><th>エンコード</th><th>動作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0000</td><td><code>NOP</code></td><td><span class="bit-row"><span class="bf bf-sys">0000</span><span class="bf bf-zero">0000</span><span class="bf bf-zero">0000</span><span class="bf bf-op">0000</span></span></td><td>何もしない（<code>0x0000</code>）</td></tr>
+            <tr><td class="mono">0001</td><td><code>RET</code></td><td><span class="bit-row"><span class="bf bf-sys">0001</span><span class="bf bf-zero">0000</span><span class="bf bf-zero">0000</span><span class="bf bf-op">0000</span></span></td><td>統一スタックから2Bポップし <code>PC = pop16() + 1</code></td></tr>
+            <tr><td class="mono">0010</td><td><code>PUSH $SRC</code></td><td><span class="bit-row"><span class="bf bf-sys">0010</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$SRC</span><span class="bf bf-op">0000</span></span></td><td>統一スタックへ <code>$SRC</code> (1B) をプッシュ</td></tr>
+            <tr><td class="mono">0011</td><td><code>POP $DEST</code></td><td><span class="bit-row"><span class="bf bf-sys">0011</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$DEST</span><span class="bf bf-op">0000</span></span></td><td>統一スタックから 1B をポップして <code>$DEST</code> へ</td></tr>
+            <tr><td class="mono">0100</td><td><code>SKP COND</code></td><td><span class="bit-row"><span class="bf bf-sys">0100</span><span class="bf bf-zero">0000</span><span class="bf bf-cond">COND</span><span class="bf bf-op">0000</span></span></td><td><code>COND</code> 成立なら次命令をスキップ（<code>PC += 2</code>）</td></tr>
+            <tr><td class="mono">0101</td><td><code>SETDP $SRC</code></td><td><span class="bit-row"><span class="bf bf-sys">0101</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$SRC</span><span class="bf bf-op">0000</span></span></td><td><code>DP = Reg[$SRC]</code></td></tr>
+            <tr><td class="mono">0110</td><td><code>GETDP $DEST</code></td><td><span class="bit-row"><span class="bf bf-sys">0110</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$DEST</span><span class="bf bf-op">0000</span></span></td><td><code>Reg[$DEST] = DP</code></td></tr>
+            <tr><td class="mono">0111</td><td><code>SETSP $SRC</code></td><td><span class="bit-row"><span class="bf bf-sys">0111</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$SRC</span><span class="bf bf-op">0000</span></span></td><td><code>SP = Reg[$SRC]</code></td></tr>
+            <tr><td class="mono">1000</td><td><code>GETSP $DEST</code></td><td><span class="bit-row"><span class="bf bf-sys">1000</span><span class="bf bf-zero">0000</span><span class="bf bf-reg">$DEST</span><span class="bf bf-op">0000</span></span></td><td><code>Reg[$DEST] = SP &amp; 0xFF</code></td></tr>
+            <tr><td class="mono">1001</td><td><code>LDPI IMM8</code></td><td><span class="bit-row"><span class="bf bf-sys">1001</span><span class="bf bf-imm">IMM8 (8)</span><span class="bf bf-op">0000</span></span></td><td><code>DP = IMM8</code>（レジスタ不要で1命令ページ切替）</td></tr>
+            <tr><td class="mono">1111</td><td><code>HLT</code></td><td><span class="bit-row"><span class="bf bf-sys">1111</span><span class="bf bf-zero">0000</span><span class="bf bf-zero">0000</span><span class="bf bf-op">0000</span></span></td><td>プログラム停止（<code>0xF000</code>）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-alu2">4.3 Opcode <code>1110</code> (<code>ALU2</code>) 16種演算一覧</h3>
+      <div class="table-wrap">
+        <table class="searchable-table">
+          <thead><tr><th>TYPE</th><th>ニーモニック</th><th>演算内容 (<code>s=$SRC, d=$DEST</code>)</th><th><code>C</code></th><th><code>V</code></th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0000</td><td><code>RSH $SRC, $DEST</code></td><td>論理右シフト1bit: <code>s &gt;&gt;&gt; 1</code></td><td><code>s &amp; 1</code></td><td>0</td></tr>
+            <tr><td class="mono">0001</td><td><code>RSA $SRC, $DEST</code></td><td>算術右シフト1bit: <code>(s&amp;0x80) | (s&gt;&gt;&gt;1)</code></td><td><code>s &amp; 1</code></td><td>0</td></tr>
+            <tr><td class="mono">0010</td><td><code>OR $SRC, $DEST</code></td><td>論理和: <code>d | s</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">0011</td><td><code>NOR $SRC, $DEST</code></td><td>否定論理和: <code>~(d | s)</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">0100</td><td><code>AND $SRC, $DEST</code></td><td>論理積: <code>d &amp; s</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">0101</td><td><code>NAND $SRC, $DEST</code></td><td>否定論理積: <code>~(d &amp; s)</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">0110</td><td><code>XOR $SRC, $DEST</code></td><td>排他的論理和: <code>d ^ s</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">0111</td><td><code>XNOR $SRC, $DEST</code></td><td>否定排他的論理和: <code>~(d ^ s)</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">1000</td><td><code>LSH $SRC, $DEST</code></td><td>論理左シフト1bit: <code>(s &lt;&lt; 1) &amp; 0xFF</code></td><td><code>s &gt;&gt;&gt; 7</code></td><td>0</td></tr>
+            <tr><td class="mono">1001</td><td><code>ROL $SRC, $DEST</code></td><td>C経由左ローテート: <code>((s&lt;&lt;1)|C) &amp; 0xFF</code></td><td><code>s &gt;&gt;&gt; 7</code></td><td>0</td></tr>
+            <tr><td class="mono">1010</td><td><code>ROR $SRC, $DEST</code></td><td>C経由右ローテート: <code>(C&lt;&lt;7) | (s&gt;&gt;&gt;1)</code></td><td><code>s &amp; 1</code></td><td>0</td></tr>
+            <tr><td class="mono">1011</td><td><code>NOT $SRC, $DEST</code></td><td>ビット反転: <code>(~s) &amp; 0xFF</code></td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">1100</td><td><code>NEG $SRC, $DEST</code></td><td>2の補数符号反転: <code>(-s) &amp; 0xFF</code></td><td><code>s != 0</code></td><td><code>s == 0x80</code></td></tr>
+            <tr><td class="mono">1101</td><td><code>MOV $SRC, $DEST</code></td><td>レジスタ転送: <code>s</code>（Z/S/E更新）</td><td>0</td><td>0</td></tr>
+            <tr><td class="mono">1110</td><td><code>ADC $SRC, $DEST</code></td><td>キャリー付き加算: <code>d + s + C</code></td><td>桁上げ</td><td>符号付</td></tr>
+            <tr><td class="mono">1111</td><td><code>SBC $SRC, $DEST</code></td><td>ボロー付き減算: <code>d - s - C</code></td><td>ボロー</td><td>符号付</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. MMIO & DISPLAY -->
+    <section class="doc-sec" id="sec-mmio">
+      <h2>5. MMIO &amp; 16色ダブルバッファ・ディスプレイ</h2>
+      <p>デフォルトでは <code>0xF0</code>(X), <code>0xF1</code>(Y), <code>0xF2</code>(COLOR) に接続され、解像度 <code>1..256 × 1..256</code>・16色パレットを個別設定できます。<code>COLOR</code> アドレスへの <code>MST</code> 書き込みパルス値 <code>V</code> に応じて以下の優先順位で動作します：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>優先度</th><th>条件 (<code>V</code>)</th><th>動作</th><th>画面反映</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1 (最優先)</strong></td><td><code>(V &amp; 0x40) != 0</code>（<strong>bit 6 = 1</strong>）</td><td><strong>画面更新（フリップ）</strong>：バックバッファ → 表示画面へ反映。他ビットはすべて無視（書込・フィルなし）</td><td><strong>即時更新</strong></td></tr>
+            <tr><td><strong>2</strong></td><td><code>(V &amp; 0xC0) == 0x80</code>（<strong>bit 7 = 1, bit 6 = 0</strong>）</td><td>バックバッファ全体を <code>V &amp; 0x0F</code> の色コードでフィル</td><td>未更新</td></tr>
+            <tr><td><strong>3</strong></td><td><code>(V &amp; 0xC0) == 0x00</code>（<strong>bit 7 = 0, bit 6 = 0</strong>）</td><td>バックバッファの <code>(X, Y)</code> へ <code>V &amp; 0x0F</code> を描画（範囲外無視）</td><td>未更新</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. ASM SYNTAX -->
+    <section class="doc-sec" id="sec-asm">
+      <h2>6. アセンブリ言語 記法仕様 (v2)</h2>
+      <div class="code-box">
+        <div class="code-box-hdr">
+          <span>EBNF 文法定義</span>
+          <button type="button" class="copy-btn" data-copy>📋 コピー</button>
+        </div>
+        <pre>line         := [ preprocessor | data_dir | label_list [ instruction ] ] [ ";" comment ]
+preprocessor := "#define" WS+ IDENT WS+ value_expr
+data_dir     := ( ".db" | ".dw" ) WS+ const_expr ( sep const_expr )*
+label_list   := ( IDENT ":" WS* )+
+instruction  := MNEMONIC [ WS+ operand ( sep operand )* ]
+sep          := WS+ | WS* "," WS*
+const_expr   := NUMBER | IDENT | "HI(" IDENT ")" | "LO(" IDENT ")"</pre>
+      </div>
+      <ul>
+        <li><strong>数値表現</strong>：10進・16進(<code>0x</code>)・2進(<code>0b</code>)・<code>+</code>/<code>-</code> 符号に対応。<code>#</code> プレフィックスは不可。</li>
+        <li><strong>大文字・小文字</strong>：命令・レジスタ・条件コード・擬似命令・<code>HI()</code>/<code>LO()</code> は区別しない。<strong>ラベル名・<code>#define</code> マクロ名は区別</strong>。</li>
+        <li><strong>ROMデータ定義</strong>：<code>.dw</code> は16bitワード配列、<code>.db</code> は8bit値を2バイトずつパック（下位=<code>LPM</code>、上位=<code>LPMH</code>）。</li>
+        <li><strong>アドレス抽出</strong>：<code>HI(Label)</code> / <code>LO(Label)</code> で16bitアドレスの上位／下位8bitを取得可能。</li>
+      </ul>
+    </section>
+
+    <!-- 7. EXAMPLE -->
+    <section class="doc-sec" id="sec-example">
+      <h2>7. 実践コード例（オセロ 3手読み Alpha-Beta &amp; ROM評価表）</h2>
+      <p><code>PUSH</code>/<code>POP</code>・<code>NEG</code>・<code>CMPI</code>・<code>SKP</code>＋長距離<code>JMP</code>・符号付き <code>LT</code>/<code>LE</code>・<code>LDPI</code>・<code>LPM</code>・<code>ADC</code> を活用した v2 の実装例です：</p>
+      <div class="code-box">
+        <div class="code-box-hdr">
+          <span>othello_v2_snippet.asm (MOF-ST8C v2)</span>
+          <button type="button" class="copy-btn" data-copy>📋 コピー</button>
+        </div>
+        <pre>; ==========================================================
+; MOF-ST8C v2 サンプル断片: オセロ評価テーブル参照 &amp; Alpha-Beta 比較
+; ==========================================================
+#define MMIO_X      0xF0
+#define MMIO_Y      0xF1
+#define MMIO_C      0xF2
+#define CMD_REFRESH 0x40
+#define PAGE_BOARD  0x02        ; 盤面 64B は Page 2 (0x0200..0x023F)
+
+; --- NegaMax(depth=R1, alpha=R2, beta=R3) の一部 ---
+NegaMax:
+        CMPI 0, R1              ; depth == 0 なら静的評価へ
+        BR   EvalBoard, ZE      ; 1クロック短距離分岐
+
+        PUSH R4                 ; 作業レジスタを統一スタックへ退避
+        PUSH R5
+        ; ... 合法手ループ内で再帰呼び出し ...
+        NEG  R6, R6             ; R6 = -R6 (NegaMax 符号反転を1命令で!)
+
+        ; 符号付き比較: if (R6 &gt;= beta) goto BetaCutoff
+        SUB  R6, R3, R0         ; Vフラグ込みで符号付き比較
+        SKP  LT                 ; R6 &lt; beta なら次の長距離JMPをスキップ
+        JMP  BetaCutoff         ; 長距離 (-1024..+1023) へジャンプ可能
+
+        ; if (R6 &gt; alpha) alpha = R6
+        SUB  R6, R2, R0
+        SKP  LE                 ; R6 &lt;= alpha なら次命令をスキップ
+        MOV  R6, R2             ; alpha = R6 (ラベル不要の1命令if!)
+
+        POP  R5
+        POP  R4
+        RET
+
+; --- 盤面評価: Page 2 の盤面を読みつつ ROM 重み表を参照 ---
+EvalBoard:
+        LDPI PAGE_BOARD         ; データページを 0x02 に1命令で切替
+        LDI  0, R6              ; score = 0
+        LDI  0, R4              ; pos = 0..63
+EvalLoop:
+        MLD  R4, 0, R5          ; R5 = Board[pos] (Page 2 参照)
+        CMPI 0, R5              ; 空マスならスキップ
+        BR   EvalNext, ZE
+
+        ; ROM上の重みテーブル WeightTable[pos] を LPM で直接読込
+        LDI  HI(WeightTable), R8
+        LDI  LO(WeightTable), R9
+        ADD  R9, R4, R9         ; 下位アドレス + pos
+        ADC  R0, R8             ; 桁上げを上位アドレスへ伝播
+        LPM  R8, R9, R7         ; R7 = ROM[WeightTable + pos]
+
+        CMPI 1, R5              ; 自石(1)なら加算、相手石(2)なら減算
+        BR   AddWeight, ZE
+        NEG  R7, R7             ; 相手石なので重みを符号反転
+AddWeight:
+        ADD  R6, R7, R6         ; score += weight
+EvalNext:
+        ADI  1, R4
+        CMPI 64, R4             ; レジスタ消費なしで終端比較
+        BR   EvalLoop, NZ
+        RET
+
+; --- プログラムメモリ (ROM) 上の定数テーブル (RAM消費ゼロ！) ---
+WeightTable:
+        .dw  30, -10,  10,   5,   5,  10, -10,  30
+        .dw -10, -15,  -2,  -2,  -2,  -2, -15, -10</pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Theme Toggle
+  const btnTheme = document.getElementById('btnThemeToggle');
+  const applyTheme = (th) => {
+    document.documentElement.setAttribute('data-theme', th);
+    btnTheme.textContent = th === 'dark' ? '☀ ライト切替' : '🌙 ダーク切替';
+    try { localStorage.setItem('mof_st8c_v2doc_theme', th); } catch {}
+  };
+  const saved = (() => { try { return localStorage.getItem('mof_st8c_v2doc_theme'); } catch { return null; } })();
+  applyTheme(saved === 'light' ? 'light' : 'dark');
+  btnTheme.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  // Live ISA & Condition Search
+  const searchInp = document.getElementById('isaSearch');
+  const searchCount = document.getElementById('isaSearchCount');
+  const rows = Array.from(document.querySelectorAll('.searchable-table tbody tr'));
+  searchInp.addEventListener('input', () => {
+    const q = searchInp.value.trim().toLowerCase();
+    if (!q) {
+      rows.forEach((r) => r.classList.remove('hidden-row'));
+      searchCount.textContent = '全項目表示中';
+      return;
+    }
+    let shown = 0;
+    for (const r of rows) {
+      const hit = r.textContent.toLowerCase().includes(q);
+      r.classList.toggle('hidden-row', !hit);
+      if (hit) shown++;
+    }
+    searchCount.textContent = `${shown} / ${rows.length} 件一致`;
+  });
+
+  // Copy Buttons
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pre = btn.closest('.code-box').querySelector('pre');
+      const text = pre ? pre.textContent : '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const prev = btn.textContent;
+      btn.textContent = '✓ コピー済';
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    });
+  });
+
+  // Scroll-spy for Sidebar TOC
+  const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+  const targets = tocLinks
+    .map((a) => ({ a, el: document.querySelector(a.getAttribute('href')) }))
+    .filter((x) => x.el);
+
+  const updateSpy = () => {
+    let current = targets[0];
+    for (const item of targets) {
+      if (item.el.getBoundingClientRect().top <= 110) current = item;
+    }
+    tocLinks.forEach((l) => l.classList.remove('active'));
+    if (current) current.a.classList.add('active');
+  };
+  window.addEventListener('scroll', updateSpy, { passive: true });
+  updateSpy();
+})();
+</script>
+</body>
+</html>
